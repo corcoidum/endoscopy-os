@@ -2,10 +2,11 @@
 
 원내 내부망에서 사용하는 내시경 예약·검사·조직검사 Follow-up 운영
 시스템입니다. EMR 또는 PACS를 대체하지 않으며, 현재 구현 범위는
-**Phase 4 · Sprint 4B(대장내시경 복용약 확인·의사 결정)**까지입니다. 환자 기능과
+**Phase 4 · Sprint 4C(검사 준비 완료 Gate)**까지입니다. 환자 기능과
 예약 조회·등록·변경·취소·No-show·이력, 14:00 오후 예외 확인, 날짜별 일정 예외 관리,
 예약별 인적사항 1·2차 확인·정정·자동 무효화, 대장내시경 복용약 확인과 약별 의사
-중단·지속 결정이 Frontend까지 실제 API에 연결되어 있습니다. 장정결·D-1·결제·PACS 확인·
+중단·지속 결정, 이중확인·약제 확인 없이는 막히는 검사 준비 완료가 Frontend까지 실제 API에
+연결되어 있습니다. 장정결·D-1·결제·PACS 확인·
 통계·조직검체는 이후 Sprint 범위라 아직 합성 Fixture나 저장하지 않는 Prototype으로
 동작합니다.
 
@@ -122,6 +123,17 @@ Test)을 통과해 종료했습니다.
 - 권한: `medication.read`·`medication.write`·`medication.decision`(관리자·원무·내시경 담당).
   기존 Database 역할에도 Migration으로 부여합니다.
 
+### Sprint 4C 검사 준비 완료 Gate 완료
+
+- 유효한 인적사항 1·2차 확인과 약제 확인 완료 없이 준비 완료를 기록하면
+  `409 PREPARATION_INCOMPLETE`로 막습니다. 중단 결정 약은 환자 안내와 **실제 중단 확인**까지
+  끝나야 약제 확인 완료(`COMPLETE`)입니다. 그전 상태는 `실제 중단 확인 필요`입니다.
+- 준비 완료 뒤 예약·환자 핵심정보 변경, 2차 확인 정정, 복용약 기록 변경이 있으면 기록을
+  지우지 않고 무효로 돌려 `준비 보류`로 표시합니다. 다시 준비 완료하려면 사람이 다시 기록합니다.
+- 준비 완료 취소는 사유를 남깁니다. 권한은 기존 `procedure.write`(관리자·내시경 담당)입니다.
+- 예약 상세 준비·약제 탭에 Gate Panel, 주간 카드·일간 목록에 준비 상태를 표시합니다.
+- 예약 등록 달력의 날짜별 가능 수를 예약 창(4개월) 전체 예약으로 계산하도록 고쳤습니다.
+
 아직 합성 Fixture나 저장하지 않는 Prototype으로 동작하는 화면:
 
 - 오늘 화면(Dashboard), 통계, 조직검체
@@ -141,7 +153,8 @@ Test)을 통과해 종료했습니다.
 
 상세 결과는 [Sprint 3B 2단계 보고서](./docs/11-sprint-3b-stage2-frontend-api-report.md),
 [Sprint 3B 종료 검증·Sprint 4A 보고서](./docs/12-sprint-4a-identity-verification-report.md),
-[Sprint 4B 보고서](./docs/13-sprint-4b-medication-review-report.md)를 참고하세요.
+[Sprint 4B 보고서](./docs/13-sprint-4b-medication-review-report.md),
+[Sprint 4C 보고서](./docs/15-sprint-4c-preparation-gate-report.md)를 참고하세요.
 
 ## 전체 로드맵
 
@@ -154,7 +167,7 @@ Test)을 통과해 종료했습니다.
 | Sprint 2 | Patient 등록·검색·정정 History, 차트번호 중복, 나이 계산, 연락처 암호화 | 완료 | [06](./docs/06-sprint-2-entry-gate.md), [07](./docs/07-sprint-2-implementation-report.md) |
 | Sprint 3A | 예약 Backend Core(점유시간·운영시간·Capacity·충돌 차단·API), 세트60/90 | 완료 | [08](./docs/08-sprint-3a-implementation-report.md) |
 | Sprint 3B | 날짜별 Override, 14:00 오후 예외 승인, 예약 변경·취소·No-show·Revision, 일정·예약 Form 실제 API 전환, PostgreSQL 동시성 통합 Test | 완료 (2026-09-22 종료 검증) | [10](./docs/10-sprint-3b-stage1-backend-report.md), [11](./docs/11-sprint-3b-stage2-frontend-api-report.md), [12](./docs/12-sprint-4a-identity-verification-report.md) |
-| **Sprint 4** | 1차·2차 이중확인, PACS 수기확인, 장정결·약제·추가검사 | **진행 중** (4A 1·2차 이중확인, 4B 복용약 확인·의사 결정 완료 · PACS 수기확인·장정결·추가검사·준비 Gate·약제 Master 예정) | [12](./docs/12-sprint-4a-identity-verification-report.md), [13](./docs/13-sprint-4b-medication-review-report.md) |
+| **Sprint 4** | 1차·2차 이중확인, PACS 수기확인, 장정결·약제·추가검사 | **진행 중** (4A 1·2차 이중확인, 4B 복용약 확인·의사 결정, 4C 준비 완료 Gate 완료 · PACS 수기확인·장정결·추가검사·약제 Master 예정) | [12](./docs/12-sprint-4a-identity-verification-report.md), [13](./docs/13-sprint-4b-medication-review-report.md), [15](./docs/15-sprint-4c-preparation-gate-report.md) |
 | Sprint 5 | 예약금(정책 Version·거래원장), 취소, No-show, D-1 연락 | 예정 | — |
 | Sprint 6 | 실제 검사 완료, Biopsy·CLO 검사대장, 병리 Follow-up·Overdue, Risk Dashboard, 통계 | 예정 | [09 병리 PDF Import 설계안](./docs/09-pathology-pdf-import-security-design.md) |
 | Sprint 7 | 영구 Audit Log, Backup·Restore·월간 Restore Test, Windows 운영 Script | 예정 | — |
@@ -547,6 +560,9 @@ Local Python으로 Alembic을 직접 실행하려면 `DATABASE_URL` 또는
 | `POST` | `/api/appointments/{id}/medication-review/items/{item_key}/withdraw` | 사유를 남기고 중단 검토 약 철회 |
 | `POST` | `/api/appointments/{id}/medication-review/items/{item_key}/notify` | 현재 결정의 환자 안내 기록 |
 | `POST` | `/api/appointments/{id}/medication-review/items/{item_key}/hold-confirmation` | 실제 중단 확인일 기록 |
+| `GET` | `/api/appointments/{id}/preparation` | 준비 상태, Gate 항목별 통과 여부, 현재 준비 완료와 이력 |
+| `POST` | `/api/appointments/{id}/preparation/ready` | Gate를 다시 판정한 뒤 준비 완료 기록(`procedure.write`) |
+| `POST` | `/api/appointments/{id}/preparation/withdraw` | 사유를 남기고 준비 완료 취소(`procedure.write`) |
 | `GET` | `/api/staff-profiles/physicians` | 활성 의사 Profile(`medication.read`) |
 | `GET`·`POST` | `/api/staff-profiles` | 직원·의사 명부 조회·등록(`identity.manage`) |
 | `PATCH` | `/api/staff-profiles/{id}/activation` | 명부 비활성화·다시 활성화 |
@@ -588,8 +604,8 @@ Session Cookie와 함께 `Origin`, `X-CSRF-Token`을 검증합니다.
   실패 기록은 Backend Process Memory에만 있어 재시작 시 초기화됩니다.
 - 사용자·역할 변경의 영구 Audit Log는 Sprint 7 범위입니다. 인적사항 확인·정정·
   무효화 기록은 업무 이력이며 영구 Audit Log가 아닙니다.
-- PACS 수기확인, 준비 Gate(유효한 이중확인·복용약 확인 없이 준비 완료를 막는 규칙),
-  약제 Master(참고 중단기간)는 아직 없습니다(Sprint 4 후속). 복용 분류로 의사 검토 대상을
+- PACS 수기확인, 장정결제·추가 검사 등 준비 Checklist, 약제 Master(참고 중단기간)는 아직
+  없습니다(Sprint 4 후속). 준비 완료 Gate는 이중확인과 약제 확인만 봅니다. 복용 분류로 의사 검토 대상을
   자동 판정하지 않으며, 예약 등록의 복용약 저장은 예약 생성과 한 Transaction이 아닙니다.
 - PostgreSQL 통합 Test는 `TEST_POSTGRES_URL`을 지정했을 때만 실행됩니다. 대상
   Schema를 초기화하므로 일회용 Test Database에만 연결하세요. `scripts/pg-test.sh`가
@@ -608,4 +624,5 @@ Session Cookie와 함께 `Origin`, `X-CSRF-Token`을 검증합니다.
 - [Sprint 3B 종료 검증·Sprint 4A 인적사항 1·2차 확인 보고서](./docs/12-sprint-4a-identity-verification-report.md)
 - [Sprint 4B 대장내시경 복용약 확인·의사 결정 보고서](./docs/13-sprint-4b-medication-review-report.md)
 - [macOS 개발 안내·현재 상태·다음 작업](./docs/14-macos-development-guide.md)
+- [Sprint 4C 검사 준비 완료 Gate 보고서](./docs/15-sprint-4c-preparation-gate-report.md)
 - [병리 PDF Import 보안 설계안 (Sprint 6 참고)](./docs/09-pathology-pdf-import-security-design.md)

@@ -5,6 +5,8 @@
 - 결정은 약별 Revision으로 쌓는다. 검사일이 바뀌면 기존 결정은 그대로 두고
   `재검토 필요`로 보여 주며, 새 결정은 사람이 다시 기록해야 한다.
 - 환자 안내와 실제 중단 확인은 현재 검사일에 맞는 의사 결정 뒤에만 기록한다.
+  중단 결정 약은 실제 중단 확인까지 끝나야 `COMPLETE`다(준비 완료 Gate 입력).
+- 복용약 기록을 바꾸면 그 예약의 준비 완료를 무효로 돌린다.
 - 쓰기는 예약 행을 잠가 같은 예약의 복용약 기록과 예약 변경을 한 줄로 세운다.
 """
 
@@ -37,6 +39,7 @@ from app.services.field_crypto import (
     encrypt_text,
     uses_test_ciphertext,
 )
+from app.services.preparation_core import invalidate_appointment_preparation
 from app.services.staff_profiles import PHYSICIAN_STAFF_TYPE, active_physicians
 
 ACTIVE_WORKFLOW_STATE = "BOOKED"
@@ -47,6 +50,7 @@ MedicationState = Literal[
     "PHYSICIAN_REQUIRED",
     "RE_REVIEW_REQUIRED",
     "NOTIFICATION_REQUIRED",
+    "HOLD_CONFIRMATION_REQUIRED",
     "COMPLETE",
 ]
 
@@ -142,6 +146,8 @@ def _state(
         return "RE_REVIEW_REQUIRED"
     if any(item.patient_notified_at is None for item in active):
         return "NOTIFICATION_REQUIRED"
+    if any(item.decision == "HOLD" and item.hold_confirmed_on is None for item in active):
+        return "HOLD_CONFIRMATION_REQUIRED"
     return "COMPLETE"
 
 
@@ -373,6 +379,23 @@ def get_medication_review(
     return _status(db, _load_appointment(db, appointment_id, lock=False), settings)
 
 
+def _invalidate_preparation(
+    db: Session,
+    appointment: Appointment,
+    reason: str,
+    actor_user_id: UUID,
+    now: datetime,
+) -> None:
+    invalidate_appointment_preparation(
+        db,
+        appointment.id,
+        invalidation_type="MEDICATION_CHANGED",
+        reason=reason,
+        actor_user_id=actor_user_id,
+        now=now,
+    )
+
+
 def _stale_review() -> ApiError:
     return ApiError(
         status_code=409,
@@ -479,6 +502,7 @@ def save_checklist(
             saved_at=now,
         )
     )
+    _invalidate_preparation(db, appointment, "복용약 확인 변경", actor_user_id, now)
     db.flush()
     return _status(db, appointment, settings)
 
@@ -581,6 +605,7 @@ def add_item(
     if decision is not None:
         _apply_decision(db, item, decision, appointment, settings)
     db.add(item)
+    _invalidate_preparation(db, appointment, "중단 검토 약 추가", actor_user_id, now)
     db.flush()
     return _status(db, appointment, settings)
 
@@ -655,6 +680,7 @@ def record_decision(
     # 유효 Revision은 하나뿐이므로 이전 행을 먼저 내린 뒤 새 행을 넣는다.
     db.flush()
     db.add(replacement)
+    _invalidate_preparation(db, appointment, "의사 결정 다시 기록", actor_user_id, now)
     db.flush()
     return _status(db, appointment, settings)
 
@@ -681,6 +707,9 @@ def withdraw_item(
     current.ended_at = now
     current.ended_by_user_id = actor_user_id
     current.end_reason = reason.strip()
+    _invalidate_preparation(
+        db, appointment, f"중단 검토 약 철회: {reason.strip()}", actor_user_id, now
+    )
     db.flush()
     return _status(db, appointment, settings)
 

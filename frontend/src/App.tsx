@@ -132,6 +132,7 @@ function Workbench({
   const canReadMedication = hasAnyPermission(user, ["medication.read"]);
   const canWriteMedication = hasAnyPermission(user, ["medication.write"]);
   const canDecideMedication = hasAnyPermission(user, ["medication.decision"]);
+  const canMarkPrepared = hasAnyPermission(user, ["procedure.write"]);
   const canWritePathology = hasAnyPermission(user, ["pathology.write"]);
   const visibleNavigation = useMemo(
     () =>
@@ -970,6 +971,19 @@ function Workbench({
                   canDecide: canDecideMedication,
                   onChanged: (message) => {
                     // 복용약 상태가 바뀌면 주간 카드·확인 업무 목록의 약제 표시도 다시 받는다.
+                    setScheduleRevision((current) => current + 1);
+                    if (message) notify(message);
+                  },
+                }
+              : undefined
+          }
+          preparation={
+            drawerAppointment.backendManaged
+              ? {
+                  csrfToken,
+                  canWrite: canMarkPrepared,
+                  onChanged: (message) => {
+                    // 준비 상태가 바뀌면 주간 카드·일간 목록 표시도 다시 받는다.
                     setScheduleRevision((current) => current + 1);
                     if (message) notify(message);
                   },

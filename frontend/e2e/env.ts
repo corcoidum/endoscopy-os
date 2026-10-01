@@ -42,6 +42,10 @@ export type E2ESeed = {
   medicationNewDate: string;
   /** 첫 화면 주간 보드 밖(다음 주 이후)에 위내시경 예약 1건을 둔 날짜. */
   calendarCheckDate: string;
+  /** 준비 완료 시험용 위내시경 예약. globalSetup이 이중확인까지 끝내 둔다. */
+  preparationChartNumber: string;
+  preparationDate: string;
+  preparationStartTime: string;
   runStamp: string;
 };
 

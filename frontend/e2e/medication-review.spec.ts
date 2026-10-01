@@ -94,9 +94,11 @@ test("대장내시경 복용약 확인 → 의사 결정 → 안내·실제 중�
 
   // 4. 환자 안내와 실제 중단 확인을 기록한다.
   await item.getByRole("button", { name: "환자 안내 완료 기록" }).click();
-  await expect(state()).toHaveText("약제 확인 완료");
+  // 중단 결정 약은 실제 중단 확인까지 끝나야 약제 확인이 완료된다.
+  await expect(state()).toHaveText("실제 중단 확인 필요");
   await item.getByRole("button", { name: "실제 중단 확인 기록" }).click();
   await expect(item).toContainText("확인 ·");
+  await expect(state()).toHaveText("약제 확인 완료");
 
   // 5. 다른 직원이 검사일을 바꾸면 기존 결정은 남고 의사 재검토가 필요하다.
   await changeServiceDate(playwright, seed.medicationAppointmentId, seed.medicationNewDate);

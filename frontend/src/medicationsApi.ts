@@ -6,6 +6,7 @@ export type MedicationState =
   | "PHYSICIAN_REQUIRED"
   | "RE_REVIEW_REQUIRED"
   | "NOTIFICATION_REQUIRED"
+  | "HOLD_CONFIRMATION_REQUIRED"
   | "COMPLETE";
 export type MedicationStatus = "UNCHECKED" | "LIST_CONFIRMED" | "NONE_CONFIRMED";
 export type MedicationDecision = "HOLD" | "CONTINUE";
@@ -89,6 +90,7 @@ export const MEDICATION_STATE_LABELS: Record<MedicationState, string> = {
   PHYSICIAN_REQUIRED: "의사 확인 필요",
   RE_REVIEW_REQUIRED: "약제 재검토 필요",
   NOTIFICATION_REQUIRED: "환자 안내 필요",
+  HOLD_CONFIRMATION_REQUIRED: "실제 중단 확인 필요",
   COMPLETE: "약제 확인 완료",
 };
 
@@ -98,6 +100,7 @@ export const MEDICATION_STATE_TONES: Record<MedicationState, "neutral" | "warnin
   PHYSICIAN_REQUIRED: "danger",
   RE_REVIEW_REQUIRED: "danger",
   NOTIFICATION_REQUIRED: "warning",
+  HOLD_CONFIRMATION_REQUIRED: "warning",
   COMPLETE: "success",
 };
 
@@ -107,6 +110,7 @@ export const MEDICATION_QUEUE_ORDER: MedicationState[] = [
   "PHYSICIAN_REQUIRED",
   "CHECK_REQUIRED",
   "NOTIFICATION_REQUIRED",
+  "HOLD_CONFIRMATION_REQUIRED",
 ];
 
 export const MEDICATION_STATUS_LABELS: Record<MedicationStatus, string> = {

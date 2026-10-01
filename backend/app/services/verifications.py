@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.exceptions import ApiError
 from app.models import Appointment, Patient, PatientVerification, User
 from app.services.patients import calculate_age
+from app.services.preparation_core import invalidate_appointment_preparation
 from app.services.verification_core import (
     ACTIVE_WORKFLOW_STATE,
     core_snapshot,
@@ -247,6 +248,15 @@ def correct_secondary(
     mark_corrected(
         current,
         reason=reason.strip(),
+        actor_user_id=actor_user_id,
+        now=now,
+    )
+    # 이중확인이 풀렸으므로 준비 완료도 무효로 돌린다.
+    invalidate_appointment_preparation(
+        db,
+        appointment.id,
+        invalidation_type="VERIFICATION_CHANGED",
+        reason=f"2차 확인 정정: {reason.strip()}",
         actor_user_id=actor_user_id,
         now=now,
     )

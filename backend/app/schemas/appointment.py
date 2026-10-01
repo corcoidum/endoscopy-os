@@ -22,8 +22,10 @@ MedicationState = Literal[
     "PHYSICIAN_REQUIRED",
     "RE_REVIEW_REQUIRED",
     "NOTIFICATION_REQUIRED",
+    "HOLD_CONFIRMATION_REQUIRED",
     "COMPLETE",
 ]
+PreparationState = Literal["NOT_READY", "READY", "ON_HOLD"]
 ExceptionStatus = Literal["NOT_APPLICABLE", "PENDING", "CONFIRMED"]
 AppointmentEventType = Literal[
     "CREATED", "UPDATED", "CANCELLED", "NO_SHOW", "EXCEPTION_CONFIRMED"
@@ -166,6 +168,7 @@ class AppointmentResponse(BaseModel):
     procedures: list[AppointmentProcedureResponse]
     verification_state: VerificationState
     medication_state: MedicationState
+    preparation_state: PreparationState
     row_version: int
     created_at: datetime
     updated_at: datetime

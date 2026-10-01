@@ -5,15 +5,15 @@
 - 원칙: 합성 환자·합성 직원 계정만 쓴다. 실제 환자정보, 운영 비밀값(`.env`), 운영 Database는
   맥북에 가져오지 않는다.
 
-## 1. 지금 상태 (2026-09-23 기준)
+## 1. 지금 상태 (2026-10-01 기준)
 
 | 구분 | 상태 |
 |---|---|
-| 구현 완료 | Sprint 1~3B, Sprint 4A 인적사항 1·2차 확인, Sprint 4B 대장내시경 복용약 확인·의사 결정 |
-| 최근 보고서 | [12 Sprint 3B 종료·4A](./12-sprint-4a-identity-verification-report.md), [13 Sprint 4B](./13-sprint-4b-medication-review-report.md) |
+| 구현 완료 | Sprint 1~3B, Sprint 4A 인적사항 1·2차 확인, Sprint 4B 대장내시경 복용약 확인·의사 결정, Sprint 4C 검사 준비 완료 Gate |
+| 최근 보고서 | [13 Sprint 4B](./13-sprint-4b-medication-review-report.md), [15 Sprint 4C](./15-sprint-4c-preparation-gate-report.md) |
 | 최근 QA | [2026-09-22 이중확인](./qa/2026-09-22-identity-verification.md), [2026-09-23 복용약](./qa/2026-09-23-medication-review.md) |
-| 자동 검사 | Backend Test 115개 + PostgreSQL 전용 12개, Frontend Test 47개, Browser E2E 4개 모두 통과 |
-| Migration 최신 | `20260923_0009` (복용약 확인·의사 결정) |
+| 자동 검사 | Backend Test 125개, Frontend Test 52개 통과(2026-10-01). PostgreSQL 전용 12개와 Browser E2E(7개로 늘어남)는 Docker Desktop 시작 오류로 이번에 실행하지 못함 |
+| Migration 최신 | `20261001_0010` (검사 준비 완료) |
 
 Windows 개발 PC에서 확인한 도구 버전은 Python 3.13, Node.js 24, PostgreSQL 16.14(Docker)다.
 
@@ -150,9 +150,9 @@ Claude Code 같은 도구로 이어서 작업할 때는 새 세션이 이전 대
 
 ## 6. 다음 작업 후보
 
-1. 아래 결정 대기 항목을 정한다.
-2. 준비 완료 Gate와 장정결제 확인: 유효한 이중확인과 복용약 확인(`medication_state`) 없이 준비
-   완료를 막는다(PRD PRO-002, VER-004).
+1. (먼저) 재부팅 등으로 Docker를 살린 뒤 `scripts/e2e.sh`, `scripts/pg-test.sh`, 화면 확인을 하고
+   QA 기록을 남긴다. Sprint 4C 준비 완료 Gate와 달력 수정은 아직 Browser로 확인하지 않았다.
+2. (2026-10-01 완료, Browser 확인 대기) 준비 완료 Gate. 장정결제 등 준비 Checklist는 아직 Gate에 없다.
 3. (2026-10-01 수정, Browser 확인 대기) 예약 등록 2단계 달력의 날짜별 `가능 N`이 지금 화면이
    불러온 예약만으로 계산되던 문제. 이제 예약 창(오늘부터 4개월) 전체 예약을 받아 세고, 받는 중에는
    `확인 중`, 실패하면 가능 수를 숨긴다. 회귀 E2E `frontend/e2e/booking-calendar.spec.ts`를
@@ -160,6 +160,7 @@ Claude Code 같은 도구로 이어서 작업할 때는 새 세션이 이전 대
    QA 기록을 남긴다.
 4. PACS 수기확인: DEC-31(검사 시작 필수 여부)이 정해진 뒤 진행한다.
 5. 약제 Master(MED-001): 참고 중단기간은 원내 의사가 출처와 함께 입력해야 한다.
+6. 아래 결정 대기 항목을 정한다. 준비 Checklist 범위가 정해지면 장정결제 확인을 Gate에 더한다.
 
 ## 7. 결정 대기 항목
 
@@ -170,6 +171,7 @@ Claude Code 같은 도구로 이어서 작업할 때는 새 세션이 이전 대
 | PRD VER-002 문구 | 화면을 연 뒤 정보가 바뀌면 `VERIFICATION_STALE`, 같은 계정의 2차만 `SECOND_REVIEWER_INVALID` | PRD 문구를 구현에 맞출지 |
 | 복용 분류와 의사 검토 | 분류는 기록만 한다. 중단 검토 약으로 올린 약만 의사 확인 대상이다 | 항응고제·항혈소판제 등 특정 분류를 자동으로 의사 검토 대상으로 볼지 |
 | 중단 일수 범위 | 1~90일 | 원내 상한 |
+| 준비 Checklist 범위 | 이중확인·약제 확인만 Gate | 장정결제·추가 검사 확인을 Gate에 넣을지, 준비 완료를 검사 당일만 허용할지 |
 | 중단 시작일 계산 | 날짜로 계산하지 않고 일수와 결정 당시 검사일만 남긴다 | "검사 N일 전"의 당일 포함 기준 |
 | 의사 결정 입력(DEC-32) | 입력자와 결정 의사를 함께 기록, 활성 의사 Profile 한 명 자동 사용 | 원장 직접 입력인지 직원 대리 입력인지 |
 | 그 밖의 미확정 Decision | DEC-02·09·10·15·31 등 | [PRD 9.3](./02-product-requirements-document.md) |

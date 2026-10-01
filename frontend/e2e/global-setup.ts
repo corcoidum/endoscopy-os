@@ -148,6 +148,20 @@ async function ensureDoctor(admin: ApiSession): Promise<void> {
   });
 }
 
+/** 관리자 1차 → 합성 내시경 담당 2차로 이중확인을 끝낸다. */
+async function verifyTwice(admin: ApiSession, appointmentId: string): Promise<void> {
+  const base = `/api/appointments/${appointmentId}/verifications`;
+  const status = await admin.expect("GET", base, 200);
+  const body = { expected_fingerprint: status.fingerprint, method: "IN_PERSON" };
+  await admin.expect("POST", `${base}/primary`, 201, body);
+  const staff = new ApiSession();
+  await staff.expect("POST", "/api/auth/login", 200, {
+    login_id: E2E_STAFF_ID,
+    password: E2E_STAFF_PASSWORD,
+  });
+  await staff.expect("POST", `${base}/secondary`, 201, body);
+}
+
 export default async function globalSetup() {
   const session = await adminSession();
   await ensureStaff(session);
@@ -190,7 +204,7 @@ export default async function globalSetup() {
   // 월·화·목·금 오전(09:00~12:00) 중 오늘 이후 두 시각 이상 비어 있는 날을 차례로 고른다.
   const today = seoulToday();
   const openDates: Array<{ serviceDate: string; starts: string[] }> = [];
-  for (let offset = 1; offset <= 28 && openDates.length < 6; offset += 1) {
+  for (let offset = 1; offset <= 28 && openDates.length < 7; offset += 1) {
     const serviceDate = addDays(today, offset);
     const weekday = new Date(`${serviceDate}T00:00:00Z`).getUTCDay();
     if (![1, 2, 4, 5].includes(weekday)) continue;
@@ -206,7 +220,7 @@ export default async function globalSetup() {
       openDates.push({ serviceDate, starts });
     }
   }
-  if (openDates.length < 6) {
+  if (openDates.length < 7) {
     throw new Error("E2E 합성 예약을 넣을 빈 날짜를 찾지 못했습니다.");
   }
 
@@ -220,8 +234,15 @@ export default async function globalSetup() {
       procedures: [{ procedure_code: "UPPER", sedation_mode: "NON_SEDATED" }],
     });
 
-  const [changeDay, overrideDay, verificationDay, medicationDay, medicationNewDay, calendarDay] =
-    openDates;
+  const [
+    changeDay,
+    overrideDay,
+    verificationDay,
+    medicationDay,
+    medicationNewDay,
+    calendarDay,
+    preparationDay,
+  ] = openDates;
   // 확인 업무 화면은 오늘부터 14일만 보여 준다.
   if (verificationDay.serviceDate > addDays(today, 13)) {
     throw new Error("확인 시험 예약이 확인 업무 조회 기간(14일) 밖에 잡혔습니다.");
@@ -243,6 +264,21 @@ export default async function globalSetup() {
   // 불러오지 않는 날짜의 예약을 예약 등록 달력이 세는지 확인한다.
   await book(otherPatientId, calendarDay.serviceDate, calendarDay.starts[0]);
 
+  // 준비 완료 시험 예약은 1·2차 확인까지 API로 끝내 두고, 화면에서는 Gate만 확인한다.
+  const preparationChartNumber = `${chartNumber}-E`;
+  const preparationPatient = await session.expect("POST", "/api/patients", 201, {
+    chart_number: preparationChartNumber,
+    name: "합성이투이준비",
+    birth_date: "1972-07-07",
+    sex: "FEMALE",
+  });
+  const preparationBooking = await book(
+    String((preparationPatient.patient as { id: string }).id),
+    preparationDay.serviceDate,
+    preparationDay.starts[0],
+  );
+  await verifyTwice(session, String(preparationBooking.id));
+
   const seed: E2ESeed = {
     appointmentId: String(booked.id),
     patientName,
@@ -262,6 +298,9 @@ export default async function globalSetup() {
     medicationStartTime: medicationDay.starts[0],
     medicationNewDate: medicationNewDay.serviceDate,
     calendarCheckDate: calendarDay.serviceDate,
+    preparationChartNumber,
+    preparationDate: preparationDay.serviceDate,
+    preparationStartTime: preparationDay.starts[0],
     runStamp: stamp,
   };
   process.env.E2E_SEED = JSON.stringify(seed);

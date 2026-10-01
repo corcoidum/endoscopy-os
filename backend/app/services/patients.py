@@ -20,7 +20,9 @@ from app.services.field_crypto import (
     encrypt_text,
     uses_test_ciphertext,
 )
+from app.services.preparation_core import invalidate_patient_preparations
 from app.services.verification_core import (
+    ACTIVE_WORKFLOW_STATE,
     PATIENT_CORE_FIELDS,
     invalidate_patient_verifications,
 )
@@ -548,11 +550,19 @@ def update_patient(
         PATIENT_CORE_FIELDS[field] for field in changed_fields if field in PATIENT_CORE_FIELDS
     ]
     if core_changed:
-        # 연락처·특이사항만 바뀐 경우에는 기존 확인을 유지한다.
+        # 연락처·특이사항만 바뀐 경우에는 기존 확인과 준비 완료를 유지한다.
+        core_reason = f"환자 핵심정보 변경({', '.join(core_changed)}): {reason.strip()}"
         invalidate_patient_verifications(
             db,
             patient.id,
-            reason=f"환자 핵심정보 변경({', '.join(core_changed)}): {reason.strip()}",
+            reason=core_reason,
+            actor_user_id=actor_user_id,
+        )
+        invalidate_patient_preparations(
+            db,
+            patient.id,
+            active_workflow_state=ACTIVE_WORKFLOW_STATE,
+            reason=core_reason,
             actor_user_id=actor_user_id,
         )
     duplicates = find_demographic_duplicates(

@@ -1,5 +1,6 @@
 export type Sex = "남" | "여";
 import type { MedicationState } from "./medicationsApi";
+import type { PreparationState } from "./preparationsApi";
 import type { VerificationState } from "./verificationsApi";
 
 export type CareCategory = "검진" | "일반";
@@ -79,6 +80,8 @@ export interface Appointment {
   verificationState?: VerificationState;
   /** Backend 예약의 복용약 확인·의사 결정 상태. */
   medicationState?: MedicationState;
+  /** Backend 예약의 검사 준비 완료 상태. */
+  preparationState?: PreparationState;
 }
 
 export interface PathologyCase {

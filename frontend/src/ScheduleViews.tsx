@@ -27,6 +27,7 @@ import {
 import { Icon } from "./icons";
 import type { DayPolicyLookup } from "./dayPolicies";
 import { MEDICATION_STATE_LABELS } from "./medicationsApi";
+import { PREPARATION_STATE_LABELS, PREPARATION_STATE_TONES } from "./preparationsApi";
 import { VERIFICATION_STATE_LABELS } from "./verificationsApi";
 
 export function AppointmentCard({
@@ -72,6 +73,12 @@ export function AppointmentCard({
         {isAfternoon && <span className="mini-tag">예외</span>}
         {appointment.sameDay && <span className="mini-tag">당일추가</span>}
         {appointment.sameDayExtension && <span className="mini-tag">연장슬롯</span>}
+        {appointment.preparationState === "READY" && (
+          <span className="mini-tag mini-tag--ready">준비완료</span>
+        )}
+        {appointment.preparationState === "ON_HOLD" && (
+          <span className="mini-tag mini-tag--hold">준비보류</span>
+        )}
       </span>
       <span className="appointment-card__identity">
         <strong title={appointment.name}>{appointment.name}</strong>
@@ -544,6 +551,11 @@ export function DayView({
               <span className="day-row__identity">
                 <strong>{appointment.name}</strong>
                 <small>{appointment.chartNumber}</small>
+                {appointment.preparationState && appointment.preparationState !== "NOT_READY" && (
+                  <em className={`preparation-pill preparation-pill--${PREPARATION_STATE_TONES[appointment.preparationState]}`}>
+                    {PREPARATION_STATE_LABELS[appointment.preparationState]}
+                  </em>
+                )}
               </span>
               <span>{formatAgeSex(appointment)}</span>
               <span>{procedureLabel(appointment)}</span>

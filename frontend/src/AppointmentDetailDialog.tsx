@@ -20,6 +20,14 @@ import {
   MEDICATION_STATE_LABELS,
   MEDICATION_STATE_TONES,
 } from "./medicationsApi";
+import {
+  AppointmentPreparationPanel,
+  type PreparationAccess,
+} from "./AppointmentPreparationPanel";
+import {
+  PREPARATION_STATE_LABELS,
+  PREPARATION_STATE_TONES,
+} from "./preparationsApi";
 
 /** Backend 예약의 인적사항 1·2차 확인에 필요한 Session·권한. */
 export type VerificationAccess = {
@@ -51,6 +59,7 @@ export function AppointmentDetailDialog({
   backendActions,
   verification,
   medication,
+  preparation,
   initialTab,
 }: {
   appointment: Appointment;
@@ -64,6 +73,7 @@ export function AppointmentDetailDialog({
   backendActions?: BackendAppointmentActions;
   verification?: VerificationAccess;
   medication?: MedicationAccess;
+  preparation?: PreparationAccess;
   initialTab?: string;
 }) {
   const [tab, setTab] = useState(initialTab ?? "업무 요약");
@@ -175,6 +185,23 @@ export function AppointmentDetailDialog({
                     canSecondary={verification.canSecondary}
                     onChanged={verification.onChanged}
                   />
+                  {appointment.preparationState && (
+                    <div className="medication-summary-line">
+                      <span>검사 준비</span>
+                      <span
+                        className={`verification-state verification-state--${PREPARATION_STATE_TONES[appointment.preparationState]}`}
+                      >
+                        {PREPARATION_STATE_LABELS[appointment.preparationState]}
+                      </span>
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => setTab("준비·약제")}
+                      >
+                        준비·약제에서 확인
+                      </button>
+                    </div>
+                  )}
                   {appointment.medicationState && (
                     <div className="medication-summary-line">
                       <span>복용약</span>
@@ -300,6 +327,14 @@ export function AppointmentDetailDialog({
             <section className="appointment-detail-section">
               <span className="eyebrow">준비·약제</span>
               <h3>검사 전 준비사항</h3>
+              {preparation && (
+                <AppointmentPreparationPanel
+                  appointmentId={appointment.id}
+                  // 이중확인·약제 상태가 바뀌면 Gate를 다시 받는다.
+                  revision={`${appointment.rowVersion ?? 0}:${appointment.verificationState ?? ""}:${appointment.medicationState ?? ""}:${appointment.preparationState ?? ""}`}
+                  access={preparation}
+                />
+              )}
               <AppointmentMedicationPanel
                 appointmentId={appointment.id}
                 revision={appointment.rowVersion}

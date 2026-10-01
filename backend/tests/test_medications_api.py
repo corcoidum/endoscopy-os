@@ -421,8 +421,19 @@ def test_physician_decision_records_the_doctor_and_the_input_user(staff: Staff) 
 
     notified = _item_post(staff, appointment, current, "notify")
     assert notified.status_code == 200, notified.text
-    assert notified.json()["state"] == "COMPLETE"
-    assert _only_item(notified.json())["patient_notified_by_name"] == "합성 관리자"
+    # 중단 결정 약은 환자 안내 뒤에도 실제 중단 확인까지 끝나야 완료다.
+    assert notified.json()["state"] == "HOLD_CONFIRMATION_REQUIRED"
+    notified_item = _only_item(notified.json())
+    assert notified_item["patient_notified_by_name"] == "합성 관리자"
+    confirmed = _item_post(
+        staff,
+        appointment,
+        notified_item,
+        "hold-confirmation",
+        {"confirmed_on": iso(today_in_seoul())},
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    assert confirmed.json()["state"] == "COMPLETE"
 
 
 def test_decision_needs_an_active_doctor_and_explicit_confirmation(staff: Staff) -> None:
@@ -509,6 +520,10 @@ def test_date_change_asks_for_re_review_and_keeps_the_previous_decision(
     added = _add(staff, appointment, "합성 항응고제", _decision(staff, hold_days=5))
     first = _only_item(added.json())
     assert _item_post(staff, appointment, first, "notify").status_code == 200
+    held = _item_post(
+        staff, appointment, first, "hold-confirmation", {"confirmed_on": iso(today_in_seoul())}
+    )
+    assert held.status_code == 200, held.text
 
     # 같은 날 안에서 시각만 바꾸면 결정은 그대로 유효하다.
     moved = staff.admin.patch(

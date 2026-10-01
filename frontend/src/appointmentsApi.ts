@@ -2,6 +2,7 @@ import { ApiError, apiRequest } from "./api.ts";
 import type { Appointment, CareCategory, ProcedureKind, ProcedureSet } from "./data";
 import type { BookingDraft } from "./scheduler";
 import { medicationCheckState, type MedicationState } from "./medicationsApi.ts";
+import type { PreparationState } from "./preparationsApi.ts";
 import type { VerificationState } from "./verificationsApi";
 
 export type ProcedureCode = "UPPER" | "COLON";
@@ -43,6 +44,7 @@ export type AppointmentResponse = {
   procedures: AppointmentProcedureResponse[];
   verification_state: VerificationState;
   medication_state: MedicationState;
+  preparation_state: PreparationState;
   row_version: number;
 };
 
@@ -208,6 +210,7 @@ export function mapAppointmentResponse(item: AppointmentResponse): Appointment {
     rowVersion: item.row_version,
     verificationState: item.verification_state,
     medicationState: item.medication_state,
+    preparationState: item.preparation_state,
     exceptionPending: item.exception_status === "PENDING" || undefined,
   };
 }

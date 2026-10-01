@@ -27,6 +27,7 @@ from app.schemas.appointment import (
     ProcedureCode,
     ProcedureSet,
 )
+from app.services.preparation_core import invalidate_appointment_preparation
 from app.services.verification_core import (
     APPOINTMENT_CORE_FIELDS,
     changed_core_labels,
@@ -857,6 +858,7 @@ def _get_appointment_for_update(db: Session, appointment_id: UUID) -> Appointmen
             selectinload(Appointment.medication_review).selectinload(
                 MedicationReview.items
             ),
+            selectinload(Appointment.preparations),
         )
     )
     if appointment is None:
@@ -1032,11 +1034,20 @@ def change_appointment(
         before_core, core_snapshot(appointment), APPOINTMENT_CORE_FIELDS
     )
     if changed_core:
-        # 확인한 정보와 달라졌으므로 1·2차 확인을 지우지 않고 무효로 돌린다.
+        # 확인한 정보와 달라졌으므로 1·2차 확인과 준비 완료를 지우지 않고 무효로 돌린다.
+        core_reason = f"예약 핵심정보 변경({', '.join(changed_core)}): {reason.strip()}"
         invalidate_appointment_verifications(
             db,
             appointment.id,
-            reason=f"예약 핵심정보 변경({', '.join(changed_core)}): {reason.strip()}",
+            reason=core_reason,
+            actor_user_id=actor_user_id,
+            now=now,
+        )
+        invalidate_appointment_preparation(
+            db,
+            appointment.id,
+            invalidation_type="CORE_CHANGED",
+            reason=core_reason,
             actor_user_id=actor_user_id,
             now=now,
         )
@@ -1209,6 +1220,7 @@ def list_appointments(
                 selectinload(Appointment.medication_review).selectinload(
                     MedicationReview.items
                 ),
+                selectinload(Appointment.preparations),
             )
             .order_by(
                 Appointment.service_date,

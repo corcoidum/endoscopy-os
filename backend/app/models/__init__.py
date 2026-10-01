@@ -24,12 +24,14 @@ from app.models.medication import (
     MedicationReviewRevision,
 )
 from app.models.patient import Patient, PatientHistoryEvent
+from app.models.preparation import AppointmentPreparation
 from app.models.verification import PatientVerification
 
 __all__ = [
     "IAM_SCHEMA",
     "Appointment",
     "AppointmentHistoryEvent",
+    "AppointmentPreparation",
     "AppointmentProcedure",
     "MedicationItem",
     "MedicationReview",

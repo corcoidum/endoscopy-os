@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     # Relationship 대상은 SQLAlchemy Registry가 Runtime에 해석한다.
     from app.models.medication import MedicationReview
     from app.models.patient import Patient
+    from app.models.preparation import AppointmentPreparation
     from app.models.verification import PatientVerification
 
 
@@ -407,6 +408,10 @@ class Appointment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     medication_review: Mapped[MedicationReview | None] = relationship(
         back_populates="appointment",
         uselist=False,
+    )
+    preparations: Mapped[list[AppointmentPreparation]] = relationship(
+        back_populates="appointment",
+        order_by="AppointmentPreparation.ready_at",
     )
 
 

@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { appointmentsApi } from "./appointmentsApi";
+import { rangeQueries } from "./calendarQueries";
 import {
   addCalendarDays,
   addCalendarMonths,
@@ -21,6 +23,48 @@ export const BOOKING_CALENDAR_WEEKDAYS = ["월", "화", "수", "목", "금", "�
 /** 예약을 받는 마지막 날(오늘부터 4개월). 자정을 넘긴 화면도 새 날짜를 쓰도록 매번 계산한다. */
 export function bookingWindowEnd(today = seoulTodayIso()): string {
   return addCalendarDays(addCalendarMonths(today, 4), -1);
+}
+
+export type WindowAppointmentsStatus = "loading" | "ready" | "error";
+
+/**
+ * 예약 창(오늘부터 4개월) 전체의 실제 예약을 받는다. 화면 달력이 불러온 기간만으로
+ * 날짜별 가능 수를 세면 기간 밖 날짜가 비어 있는 것처럼 보이기 때문이다.
+ */
+export function useBookingWindowAppointments(
+  enabled: boolean,
+  revision: number,
+): { status: WindowAppointmentsStatus; items: Appointment[] } {
+  // 어느 revision의 결과인지 함께 두어, 다시 받는 동안에는 지난 결과를 쓰지 않는다.
+  const [loaded, setLoaded] = useState<{
+    revision: number;
+    status: Exclude<WindowAppointmentsStatus, "loading">;
+    items: Appointment[];
+  } | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    const today = seoulTodayIso();
+    void Promise.all(
+      rangeQueries(today, bookingWindowEnd(today)).map(({ startDate, endDate }) =>
+        appointmentsApi.list(startDate, endDate),
+      ),
+    )
+      .then((pages) => {
+        if (!cancelled) setLoaded({ revision, status: "ready", items: pages.flat() });
+      })
+      .catch(() => {
+        if (!cancelled) setLoaded({ revision, status: "error", items: [] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, revision]);
+
+  return loaded?.revision === revision
+    ? { status: loaded.status, items: loaded.items }
+    : { status: "loading", items: [] };
 }
 
 export function shortDateLabel(value: string): string {
@@ -52,14 +96,18 @@ export function BookingDatePicker({
   appointments,
   dayPolicy,
   excludeAppointmentId,
+  appointmentsStatus = "ready",
   onSelectDate,
 }: {
   draft: BookingDraft;
   appointments: Appointment[];
   dayPolicy: DayPolicyLookup;
   excludeAppointmentId?: string;
+  // 예약 현황을 다 받기 전이나 실패했을 때는 날짜별 가능 수를 보여 주지 않는다.
+  appointmentsStatus?: WindowAppointmentsStatus;
   onSelectDate: (date: string) => void;
 }) {
+  const countsKnown = appointmentsStatus === "ready";
   const today = seoulTodayIso();
   const windowEnd = bookingWindowEnd(today);
   const [visibleMonth, setVisibleMonth] = useState(() =>
@@ -74,7 +122,7 @@ export function BookingDatePicker({
   for (
     let date =
       draft.date >= today ? addCalendarDays(draft.date, 1) : today;
-    date <= windowEnd && nextAvailable.length < 3;
+    countsKnown && date <= windowEnd && nextAvailable.length < 3;
     date = addCalendarDays(date, 1)
   ) {
     const availability = availabilityFor(date);
@@ -136,16 +184,22 @@ export function BookingDatePicker({
             ? "is-closed"
             : outOfWindow
               ? "is-past"
-              : count > 0
-                ? "is-available"
-                : "is-full";
+              : !countsKnown
+                ? "is-unknown"
+                : count > 0
+                  ? "is-available"
+                  : "is-full";
           const label = availability.closed
             ? "휴진"
             : outOfWindow
               ? ""
-              : count > 0
-                ? `가능 ${count}`
-                : "마감";
+              : !countsKnown
+                ? appointmentsStatus === "loading"
+                  ? "확인 중"
+                  : ""
+                : count > 0
+                  ? `가능 ${count}`
+                  : "마감";
           return (
             <button
               type="button"
@@ -153,7 +207,11 @@ export function BookingDatePicker({
               disabled={(availability.closed || outOfWindow) && !isSelected}
               aria-pressed={isSelected}
               aria-label={`${koreanDateLabel(day.iso)} ${label}`}
-              title={bookingDayTitle(availability, draft.bucket)}
+              title={
+                countsKnown
+                  ? bookingDayTitle(availability, draft.bucket)
+                  : koreanDateLabel(day.iso)
+              }
               onClick={() => selectDate(day.iso)}
               key={day.iso}
             >
@@ -166,7 +224,13 @@ export function BookingDatePicker({
           );
         })}
       </div>
-      {selected.availableStarts.length === 0 && (
+      {appointmentsStatus === "error" && (
+        <p className="booking-calendar__notice" role="alert">
+          예약 현황을 불러오지 못해 날짜별 가능 수를 표시하지 않습니다. 날짜를 고르면
+          예약 시간에서 Backend가 다시 확인합니다.
+        </p>
+      )}
+      {(selected.closed || (countsKnown && selected.availableStarts.length === 0)) && (
         <p className="booking-calendar__notice" role="status">
           {selected.closed
             ? "선택한 날짜는 휴진일입니다."
@@ -176,7 +240,11 @@ export function BookingDatePicker({
       )}
       <div className="booking-calendar__quick">
         <span>다음 가능일</span>
-        {nextAvailable.length > 0 ? (
+        {!countsKnown ? (
+          <span>
+            {appointmentsStatus === "loading" ? "예약 현황을 확인하는 중입니다." : "표시할 수 없습니다."}
+          </span>
+        ) : nextAvailable.length > 0 ? (
           nextAvailable.map((item) => (
             <button type="button" onClick={() => selectDate(item.date)} key={item.date}>
               {shortDateLabel(item.date)} · {item.availableStarts.length}개

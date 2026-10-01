@@ -4022,6 +4022,10 @@ button.data-table__row:hover {
   color: #a16a6a;
 }
 
+.booking-calendar__cell.is-unknown {
+  color: #8a94a6;
+}
+
 .booking-calendar__cell.is-closed,
 .booking-calendar__cell.is-past {
   background: #f7f8fa;

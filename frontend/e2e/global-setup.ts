@@ -190,7 +190,7 @@ export default async function globalSetup() {
   // 월·화·목·금 오전(09:00~12:00) 중 오늘 이후 두 시각 이상 비어 있는 날을 차례로 고른다.
   const today = seoulToday();
   const openDates: Array<{ serviceDate: string; starts: string[] }> = [];
-  for (let offset = 1; offset <= 28 && openDates.length < 5; offset += 1) {
+  for (let offset = 1; offset <= 28 && openDates.length < 6; offset += 1) {
     const serviceDate = addDays(today, offset);
     const weekday = new Date(`${serviceDate}T00:00:00Z`).getUTCDay();
     if (![1, 2, 4, 5].includes(weekday)) continue;
@@ -206,7 +206,7 @@ export default async function globalSetup() {
       openDates.push({ serviceDate, starts });
     }
   }
-  if (openDates.length < 5) {
+  if (openDates.length < 6) {
     throw new Error("E2E 합성 예약을 넣을 빈 날짜를 찾지 못했습니다.");
   }
 
@@ -220,7 +220,8 @@ export default async function globalSetup() {
       procedures: [{ procedure_code: "UPPER", sedation_mode: "NON_SEDATED" }],
     });
 
-  const [changeDay, overrideDay, verificationDay, medicationDay, medicationNewDay] = openDates;
+  const [changeDay, overrideDay, verificationDay, medicationDay, medicationNewDay, calendarDay] =
+    openDates;
   // 확인 업무 화면은 오늘부터 14일만 보여 준다.
   if (verificationDay.serviceDate > addDays(today, 13)) {
     throw new Error("확인 시험 예약이 확인 업무 조회 기간(14일) 밖에 잡혔습니다.");
@@ -237,6 +238,10 @@ export default async function globalSetup() {
     booking_bucket: "STANDARD_MORNING",
     procedures: [{ procedure_code: "COLON", sedation_mode: "SEDATED" }],
   });
+
+  // 한 주에 고를 수 있는 날은 넷뿐이라 여섯째 날은 늘 다음 주 이후다. 첫 화면 주간 보드가
+  // 불러오지 않는 날짜의 예약을 예약 등록 달력이 세는지 확인한다.
+  await book(otherPatientId, calendarDay.serviceDate, calendarDay.starts[0]);
 
   const seed: E2ESeed = {
     appointmentId: String(booked.id),
@@ -256,6 +261,7 @@ export default async function globalSetup() {
     medicationDate: medicationDay.serviceDate,
     medicationStartTime: medicationDay.starts[0],
     medicationNewDate: medicationNewDay.serviceDate,
+    calendarCheckDate: calendarDay.serviceDate,
     runStamp: stamp,
   };
   process.env.E2E_SEED = JSON.stringify(seed);

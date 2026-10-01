@@ -19,7 +19,10 @@ import {
 import { CheckCard, EmptyState } from "./uiPrimitives";
 import { Icon } from "./icons";
 import type { DayPolicyLookup } from "./dayPolicies";
-import { BookingDatePicker } from "./BookingDatePicker";
+import {
+  BookingDatePicker,
+  useBookingWindowAppointments,
+} from "./BookingDatePicker";
 import {
   draftFromAppointment,
   validateBackendBookingDraft,
@@ -75,6 +78,12 @@ export function BookingWizard({
   const [availabilityError, setAvailabilityError] = useState("");
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [availabilityRevision, setAvailabilityRevision] = useState(0);
+  // 새 실제 예약은 달력 날짜별 가능 수를 예약 창 전체의 실제 예약으로 센다.
+  const windowAppointments = useBookingWindowAppointments(
+    !appointment,
+    availabilityRevision,
+  );
+  const calendarAppointments = appointment ? appointments : windowAppointments.items;
   const [extensionStart, setExtensionStart] = useState(() =>
     fromMinutes(dayPolicy(draft.date).morningEndMinute ?? 12 * 60),
   );
@@ -593,14 +602,15 @@ export function BookingWizard({
             <legend>검사 예정일</legend>
             <BookingDatePicker
               draft={draft}
-              appointments={appointments}
+              appointments={calendarAppointments}
               dayPolicy={dayPolicy}
               excludeAppointmentId={appointment?.id}
+              appointmentsStatus={appointment ? "ready" : windowAppointments.status}
               onSelectDate={(date) =>
                 setDraft((current) => {
                   const { availableStarts } = dayAvailability(
                     current,
-                    appointments,
+                    calendarAppointments,
                     date,
                     dayPolicy(date),
                     appointment?.id,

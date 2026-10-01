@@ -40,6 +40,8 @@ export type E2ESeed = {
   medicationDate: string;
   medicationStartTime: string;
   medicationNewDate: string;
+  /** 첫 화면 주간 보드 밖(다음 주 이후)에 위내시경 예약 1건을 둔 날짜. */
+  calendarCheckDate: string;
   runStamp: string;
 };
 

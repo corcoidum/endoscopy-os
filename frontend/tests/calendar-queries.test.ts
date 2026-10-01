@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MAX_QUERY_RANGE_DAYS, calendarQueries } from "../src/calendarQueries.ts";
+import {
+  MAX_QUERY_RANGE_DAYS,
+  calendarQueries,
+  rangeQueries,
+} from "../src/calendarQueries.ts";
 
 type CalendarQuery = { startDate: string; endDate: string };
 
@@ -60,4 +64,16 @@ test("six-row and leap-year grids cover all cells within API query limits", () =
     "2028-01-31",
     "2028-03-05",
   );
+});
+
+test("예약 창 4개월 전체를 API 한도 안의 조회로 빈틈없이 나눈다", () => {
+  const queries = rangeQueries("2026-10-01", "2027-01-31");
+  assertCoversRangeWithinApiLimits(queries, "2026-10-01", "2027-01-31");
+  assert.equal(queries.length, 3);
+});
+
+test("하루짜리 기간은 조회 하나로 끝난다", () => {
+  assert.deepEqual(rangeQueries("2026-10-01", "2026-10-01"), [
+    { startDate: "2026-10-01", endDate: "2026-10-01" },
+  ]);
 });

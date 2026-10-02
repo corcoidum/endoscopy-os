@@ -133,6 +133,9 @@ Test)을 통과해 종료했습니다.
 - 준비 완료 취소는 사유를 남깁니다. 권한은 기존 `procedure.write`(관리자·내시경 담당)입니다.
 - 예약 상세 준비·약제 탭에 Gate Panel, 주간 카드·일간 목록에 준비 상태를 표시합니다.
 - 예약 등록 달력의 날짜별 가능 수를 예약 창(4개월) 전체 예약으로 계산하도록 고쳤습니다.
+- 예약별 초음파(복부·갑상선·심장·경동맥)를 등록·변경 때 저장하고 이력에 남깁니다. 내시경
+  시간·수용량에는 영향을 주지 않습니다. 예약 변경 Dialog는 검사·수면(위·대장 각각 수면/비수면)·
+  진료 구분·초음파를 가로 선택 버튼으로 다룹니다.
 
 아직 합성 Fixture나 저장하지 않는 Prototype으로 동작하는 화면:
 
@@ -547,6 +550,7 @@ Local Python으로 Alembic을 직접 실행하려면 `DATABASE_URL` 또는
 | `GET` | `/api/appointments/{id}` | 예약 상세 조회 |
 | `GET` | `/api/appointments/{id}/history` | 예약 생성·변경·취소·No-show·확인 이력 |
 | `PATCH` | `/api/appointments/{id}` | 사유와 `row_version`을 포함한 일정 변경(Revision) |
+| `PATCH` 참고 | `additional_exams` | 생성·변경 요청에 초음파 코드 목록(`ABDOMINAL_US`·`THYROID_US`·`CARDIAC_US`·`CAROTID_US`). 변경에서 빼면 유지, 빈 목록이면 모두 제외 |
 | `POST` | `/api/appointments/{id}/cancel` | 사유를 남기고 예약 취소 |
 | `POST` | `/api/appointments/{id}/no-show` | 시작시각 이후 No-show 기록 |
 | `POST` | `/api/appointments/{id}/confirm-exception` | 등록자가 아닌 직원의 오후 예외 확인 |

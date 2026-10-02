@@ -409,6 +409,11 @@ class Appointment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         back_populates="appointment",
         uselist=False,
     )
+    additional_exams: Mapped[list[AppointmentAdditionalExam]] = relationship(
+        back_populates="appointment",
+        cascade="all, delete-orphan",
+        order_by="AppointmentAdditionalExam.exam_code",
+    )
     preparations: Mapped[list[AppointmentPreparation]] = relationship(
         back_populates="appointment",
         order_by="AppointmentPreparation.ready_at",
@@ -444,6 +449,36 @@ class AppointmentProcedure(UUIDPrimaryKeyMixin, Base):
     sedation_mode: Mapped[str] = mapped_column(String(20), nullable=False)
 
     appointment: Mapped[Appointment] = relationship(back_populates="procedures")
+
+
+# 같은 내원일에 함께 하는 초음파 검사. 내시경 점유시간·수용량에는 들어가지 않는다.
+ADDITIONAL_EXAM_CODES = ("ABDOMINAL_US", "THYROID_US", "CARDIAC_US", "CAROTID_US")
+
+
+class AppointmentAdditionalExam(UUIDPrimaryKeyMixin, Base):
+    __tablename__ = "appointment_additional_exams"
+    __table_args__ = (
+        CheckConstraint(
+            "exam_code IN ("
+            + ",".join(f"'{code}'" for code in ADDITIONAL_EXAM_CODES)
+            + ")",
+            name="exam_code",
+        ),
+        UniqueConstraint(
+            "appointment_id",
+            "exam_code",
+            name="uq_appointment_additional_exams_appointment_code",
+        ),
+    )
+
+    appointment_id: Mapped[UUID] = mapped_column(
+        ForeignKey("appointments.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    exam_code: Mapped[str] = mapped_column(String(30), nullable=False)
+
+    appointment: Mapped[Appointment] = relationship(back_populates="additional_exams")
 
 
 class AppointmentHistoryEvent(UUIDPrimaryKeyMixin, Base):

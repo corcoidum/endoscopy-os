@@ -81,6 +81,7 @@ const backendAppointment: AppointmentResponse = {
       { procedure_code: "UPPER", sedation_mode: "SEDATED" },
       { procedure_code: "COLON", sedation_mode: "NON_SEDATED" },
     ],
+    additional_exams: ["ABDOMINAL_US", "CAROTID_US"],
     verification_state: "VERIFIED",
     medication_state: "COMPLETE",
     preparation_state: "ON_HOLD",
@@ -94,6 +95,8 @@ test("Backend 예약은 주간 화면 모델로 변환하되 정적 상세 경�
   assert.equal(appointment.rowVersion, 3);
   assert.equal(appointment.verificationState, "VERIFIED");
   assert.equal(appointment.preparationState, "ON_HOLD");
+  // 초음파는 일간 화면이 세는 이름으로 바꾼다.
+  assert.deepEqual(appointment.additionalExaminations, ["복부초음파", "경동맥초음파"]);
   // 이중확인만 실제 값이고, 아직 연결하지 않은 D-1·약제는 기본값 그대로다.
   assert.equal(appointment.verification, "완료");
   assert.equal(appointment.procedure, "위·대장");
@@ -118,7 +121,11 @@ test("예약 생성은 CSRF와 Sprint 3A payload를 전송한다", async (t) => 
     },
   );
 
-  await appointmentsApi.create(draft, "patient-id", "csrf-token");
+  await appointmentsApi.create(
+    { ...draft, additionalExaminations: ["lab", "심장초음파", "복부초음파"] },
+    "patient-id",
+    "csrf-token",
+  );
   const call = capturedCall();
   assert.ok(call, "fetch가 호출되지 않았습니다");
   assert.equal(call.input, "/api/appointments");
@@ -127,6 +134,8 @@ test("예약 생성은 CSRF와 Sprint 3A payload를 전송한다", async (t) => 
   assert.equal(body.patient_id, "patient-id");
   assert.equal(body.procedure_set, "SET_90");
   assert.equal(body.procedures.length, 2);
+  // Backend에는 초음파만 저장한다. lab·CLO는 아직 Prototype이다.
+  assert.deepEqual(body.additional_exams, ["ABDOMINAL_US", "CARDIAC_US"]);
 });
 
 test("가능 슬롯 조회는 날짜·검사·세트·예약 구분을 query로 전송한다", async (t) => {
@@ -263,7 +272,12 @@ test("예약 변경은 row_version·사유와 변경 가능한 항목만 PATCH�
     },
   );
   const appointment = mapAppointmentResponse(backendAppointment);
-  const change = { ...appointmentChangeFrom(appointment), startTime: "10:00" };
+  const change = {
+    ...appointmentChangeFrom(appointment),
+    startTime: "10:00",
+    upperSedation: false,
+    additionalExams: ["THYROID_US" as const, "ABDOMINAL_US" as const],
+  };
 
   await appointmentsApi.change(appointment, change, "  환자 요청  ", "csrf-token");
 
@@ -277,6 +291,11 @@ test("예약 변경은 row_version·사유와 변경 가능한 항목만 PATCH�
   assert.equal(body.start_time, "10:00");
   assert.equal(body.procedure_set, "SET_90");
   assert.equal(body.care_type, "SCREENING");
+  assert.deepEqual(body.procedures, [
+    { procedure_code: "UPPER", sedation_mode: "NON_SEDATED" },
+    { procedure_code: "COLON", sedation_mode: "NON_SEDATED" },
+  ]);
+  assert.deepEqual(body.additional_exams, ["ABDOMINAL_US", "THYROID_US"]);
   // 환자 정보는 예약 변경 대상이 아니다.
   assert.equal("patient_id" in body, false);
 });

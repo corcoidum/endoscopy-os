@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "./api";
 import {
+  ADDITIONAL_EXAM_CODES,
+  ADDITIONAL_EXAM_LABELS,
   appointmentChangeFrom,
   appointmentsApi,
   bookingBucketOf,
   type AppointmentChange,
 } from "./appointmentsApi";
+import { describeAppointmentChange } from "./appointmentPresentation";
 import { koreanDateLabel } from "./calendarDates";
 import type { Appointment, CareCategory, ProcedureKind } from "./data";
 import { Icon } from "./icons";
@@ -22,6 +25,52 @@ const RETRY_WITH_FRESH_SLOTS = new Set([
 
 const PROCEDURE_OPTIONS: ProcedureKind[] = ["위", "대장", "위·대장"];
 const CARE_OPTIONS: CareCategory[] = ["일반", "검진"];
+const SEDATION_OPTIONS = [
+  { value: true, label: "수면" },
+  { value: false, label: "비수면" },
+];
+
+function ChoiceRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="change-choice-row">
+      <span>{label}</span>
+      {children}
+    </div>
+  );
+}
+
+/** 가로로 한 줄에 놓는 단일 선택 버튼 묶음. */
+function Segmented<T extends string | boolean>({
+  name,
+  options,
+  value,
+  disabled,
+  onChange,
+}: {
+  name: string;
+  options: Array<{ value: T; label: string }>;
+  value: T;
+  disabled: boolean;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="change-segmented" role="radiogroup" aria-label={name}>
+      {options.map((option) => (
+        <button
+          type="button"
+          role="radio"
+          key={String(option.value)}
+          aria-checked={option.value === value}
+          className={option.value === value ? "is-selected" : ""}
+          disabled={disabled}
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /**
  * Backend에 저장된 예약의 일정·검사 구성을 바꾼다.
@@ -150,6 +199,8 @@ export function AppointmentChangeDialog({
     }
   };
 
+  const summary = describeAppointmentChange(appointment, { ...change, startTime: effectiveStart });
+
   const isCurrentSlot = (start: string) =>
     start === appointment.start && change.serviceDate === appointment.date;
 
@@ -201,82 +252,91 @@ export function AppointmentChangeDialog({
             />
           </label>
 
-          <fieldset className="field">
-            <legend>검사</legend>
-            <div className="schedule-action-dialog__choices">
-              {PROCEDURE_OPTIONS.map((option) => (
-                <label key={option}>
-                  <input
-                    type="radio"
-                    name="change-procedure"
-                    checked={change.procedure === option}
-                    disabled={procedureLocked || pending}
-                    onChange={() => patch({ procedure: option })}
-                  />
-                  {option}
-                </label>
-              ))}
-            </div>
+          <fieldset className="field change-options">
+            <legend>검사 구성</legend>
+            <ChoiceRow label="검사">
+              <Segmented
+                name="검사"
+                options={PROCEDURE_OPTIONS.map((option) => ({ value: option, label: option }))}
+                value={change.procedure}
+                disabled={procedureLocked || pending}
+                onChange={(procedure) => patch({ procedure })}
+              />
+            </ChoiceRow>
+            {change.procedure === "위·대장" && (
+              <ChoiceRow label="세트">
+                <Segmented
+                  name="동시검사 세트"
+                  options={[
+                    { value: "세트60" as const, label: "세트60 · 60분" },
+                    { value: "세트90" as const, label: "세트90 · 90분" },
+                  ]}
+                  value={change.procedureSet}
+                  disabled={pending}
+                  onChange={(procedureSet) => patch({ procedureSet })}
+                />
+              </ChoiceRow>
+            )}
+            {change.procedure !== "대장" && (
+              <ChoiceRow label="위내시경">
+                <Segmented
+                  name="위내시경 수면 여부"
+                  options={SEDATION_OPTIONS}
+                  value={change.upperSedation}
+                  disabled={pending}
+                  onChange={(upperSedation) => patch({ upperSedation })}
+                />
+              </ChoiceRow>
+            )}
+            {change.procedure !== "위" && (
+              <ChoiceRow label="대장내시경">
+                <Segmented
+                  name="대장내시경 수면 여부"
+                  options={SEDATION_OPTIONS}
+                  value={change.colonSedation}
+                  disabled={pending}
+                  onChange={(colonSedation) => patch({ colonSedation })}
+                />
+              </ChoiceRow>
+            )}
+            <ChoiceRow label="진료 구분">
+              <Segmented
+                name="진료 구분"
+                options={CARE_OPTIONS.map((option) => ({ value: option, label: option }))}
+                value={change.careCategory}
+                disabled={pending}
+                onChange={(careCategory) => patch({ careCategory })}
+              />
+            </ChoiceRow>
           </fieldset>
 
-          {change.procedure === "위·대장" && (
-            <fieldset className="field">
-              <legend>동시검사 세트</legend>
-              <div className="schedule-action-dialog__choices">
-                {(["세트60", "세트90"] as const).map((option) => (
-                  <label key={option}>
-                    <input
-                      type="radio"
-                      name="change-set"
-                      checked={change.procedureSet === option}
-                      disabled={pending}
-                      onChange={() => patch({ procedureSet: option })}
-                    />
-                    {option === "세트60" ? "세트60 (60분)" : "세트90 (90분)"}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          )}
-
-          <fieldset className="field">
-            <legend>수면·진료 구분</legend>
-            <div className="schedule-action-dialog__choices">
-              {change.procedure !== "대장" && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={change.upperSedation}
+          <fieldset className="field change-options">
+            <legend>초음파 (같은 날 함께, 여러 개 선택)</legend>
+            <div className="change-exam-chips" role="group" aria-label="초음파 검사">
+              {ADDITIONAL_EXAM_CODES.map((code) => {
+                const selected = change.additionalExams.includes(code);
+                return (
+                  <button
+                    type="button"
+                    key={code}
+                    className={selected ? "is-selected" : ""}
+                    aria-pressed={selected}
                     disabled={pending}
-                    onChange={(event) => patch({ upperSedation: event.target.checked })}
-                  />
-                  위 수면
-                </label>
-              )}
-              {change.procedure !== "위" && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={change.colonSedation}
-                    disabled={pending}
-                    onChange={(event) => patch({ colonSedation: event.target.checked })}
-                  />
-                  대장 수면
-                </label>
-              )}
-              {CARE_OPTIONS.map((option) => (
-                <label key={option}>
-                  <input
-                    type="radio"
-                    name="change-care"
-                    checked={change.careCategory === option}
-                    disabled={pending}
-                    onChange={() => patch({ careCategory: option })}
-                  />
-                  {option}
-                </label>
-              ))}
+                    onClick={() =>
+                      patch({
+                        additionalExams: selected
+                          ? change.additionalExams.filter((item) => item !== code)
+                          : [...change.additionalExams, code],
+                      })
+                    }
+                  >
+                    {selected && <Icon name="check" />}
+                    {ADDITIONAL_EXAM_LABELS[code]}
+                  </button>
+                );
+              })}
             </div>
+            <p className="field-note">초음파는 내시경 시간·수용량에 영향을 주지 않습니다.</p>
           </fieldset>
 
           <fieldset className="field">
@@ -312,6 +372,17 @@ export function AppointmentChangeDialog({
               </div>
             )}
           </fieldset>
+
+          {summary.length > 0 && (
+            <div className="change-summary" aria-label="변경 내용">
+              <strong>변경 내용</strong>
+              <ul>
+                {summary.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <label className="field">
             <span>변경 사유 (필수)</span>

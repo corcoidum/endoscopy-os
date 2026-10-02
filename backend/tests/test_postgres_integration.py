@@ -109,6 +109,7 @@ def postgres_app(postgres_session_factory: sessionmaker[Session]) -> FastAPI:
         db.execute(
             text(
                 "TRUNCATE appointment_history_events, appointment_procedures, "
+                "appointment_additional_exams, "
                 "patient_verifications, appointment_preparations, medication_items, "
                 "medication_review_revisions, "
                 "medication_reviews, appointments, schedule_additional_slots, "

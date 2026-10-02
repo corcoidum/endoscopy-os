@@ -6,6 +6,20 @@ import type { PreparationState } from "./preparationsApi.ts";
 import type { VerificationState } from "./verificationsApi";
 
 export type ProcedureCode = "UPPER" | "COLON";
+/** 같은 내원일에 함께 하는 초음파. 내시경 점유시간에는 들어가지 않는다. */
+export type AdditionalExamCode = "ABDOMINAL_US" | "THYROID_US" | "CARDIAC_US" | "CAROTID_US";
+export const ADDITIONAL_EXAM_LABELS: Record<AdditionalExamCode, string> = {
+  ABDOMINAL_US: "복부초음파",
+  THYROID_US: "갑상선초음파",
+  CARDIAC_US: "심장초음파",
+  CAROTID_US: "경동맥초음파",
+};
+export const ADDITIONAL_EXAM_CODES = Object.keys(ADDITIONAL_EXAM_LABELS) as AdditionalExamCode[];
+
+/** 화면의 추가 검사 이름 중 Backend에 저장하는 초음파만 코드로 바꾼다. */
+export function additionalExamCodesFrom(labels: string[]): AdditionalExamCode[] {
+  return ADDITIONAL_EXAM_CODES.filter((code) => labels.includes(ADDITIONAL_EXAM_LABELS[code]));
+}
 export type ProcedureSetCode = "SET_60" | "SET_90";
 export type BookingBucket =
   | "STANDARD_MORNING"
@@ -42,6 +56,7 @@ export type AppointmentResponse = {
   exception_reason: string | null;
   exception_memo: string | null;
   procedures: AppointmentProcedureResponse[];
+  additional_exams: AdditionalExamCode[];
   verification_state: VerificationState;
   medication_state: MedicationState;
   preparation_state: PreparationState;
@@ -75,6 +90,7 @@ export type AppointmentChange = {
   procedureSet: ProcedureSet;
   upperSedation: boolean;
   colonSedation: boolean;
+  additionalExams: AdditionalExamCode[];
 };
 
 type AppointmentListResponse = {
@@ -185,6 +201,9 @@ export function mapAppointmentResponse(item: AppointmentResponse): Appointment {
           : "세트60"
         : undefined,
     upperSedation: upper?.sedation_mode === "SEDATED",
+    additionalExaminations: (item.additional_exams ?? []).map(
+      (code) => ADDITIONAL_EXAM_LABELS[code],
+    ),
     colonSedation: colon?.sedation_mode === "SEDATED",
     deposit: "대기",
     // 복용약 확인은 실제 상태를 쓴다. 대장내시경이 없으면 "불필요"다.
@@ -230,6 +249,7 @@ export function appointmentChangeFrom(appointment: Appointment): AppointmentChan
     procedureSet: appointment.procedureSet ?? "세트60",
     upperSedation: appointment.upperSedation ?? false,
     colonSedation: appointment.colonSedation ?? false,
+    additionalExams: additionalExamCodesFrom(appointment.additionalExaminations ?? []),
   };
 }
 
@@ -329,6 +349,7 @@ export const appointmentsApi = {
           draft.bookingOrigin === "SAME_DAY"
             ? draft.sameDayEscortConfirmed
             : undefined,
+        additional_exams: additionalExamCodesFrom(draft.additionalExaminations),
       },
     });
   },
@@ -368,6 +389,9 @@ export const appointmentsApi = {
         care_type: change.careCategory === "검진" ? "SCREENING" : "GENERAL",
         procedures: proceduresFromDraft(change),
         procedure_set: procedureSetFromDraft(change),
+        additional_exams: ADDITIONAL_EXAM_CODES.filter((code) =>
+          change.additionalExams.includes(code),
+        ),
       },
     });
   },

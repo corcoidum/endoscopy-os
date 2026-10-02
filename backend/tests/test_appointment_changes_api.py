@@ -734,3 +734,92 @@ def test_past_appointment_can_still_be_corrected_in_place(
     )
     assert corrected.status_code == 200, corrected.text
     assert corrected.json()["procedures"][0]["sedation_mode"] == "NON_SEDATED"
+
+
+def test_ultrasound_exams_are_saved_changed_and_kept_in_history(
+    client: TestClient, scheduling_admins: SeededIdentity
+) -> None:
+    csrf_token = _login_admin(client)
+    patient_id = _create_patient(client, csrf_token)
+    booked = client.post(
+        "/api/appointments",
+        headers=_headers(csrf_token),
+        json={
+            "patient_id": patient_id,
+            "service_date": iso(BOOKING_DAY),
+            "start_time": "09:00",
+            "care_type": "GENERAL",
+            "procedures": UPPER,
+            "additional_exams": ["THYROID_US", "ABDOMINAL_US"],
+        },
+    )
+    assert booked.status_code == 201, booked.text
+    appointment_id = booked.json()["id"]
+    assert booked.json()["additional_exams"] == ["ABDOMINAL_US", "THYROID_US"]
+
+    # 초음파만 바꿔도 변경으로 저장하고, 내시경 일정은 그대로다.
+    changed = client.patch(
+        f"/api/appointments/{appointment_id}",
+        headers=_headers(csrf_token),
+        json={
+            "row_version": 1,
+            "reason": "갑상선 대신 경동맥 초음파",
+            "additional_exams": ["ABDOMINAL_US", "CAROTID_US"],
+        },
+    )
+    assert changed.status_code == 200, changed.text
+    body = changed.json()
+    assert body["additional_exams"] == ["ABDOMINAL_US", "CAROTID_US"]
+    assert body["start_time"] == "09:00:00"
+    assert body["duration_minutes"] == booked.json()["duration_minutes"]
+
+    # 보내지 않으면 그대로 두고, 빈 목록이면 모두 뺀다.
+    kept = client.patch(
+        f"/api/appointments/{appointment_id}",
+        headers=_headers(csrf_token),
+        json={"row_version": 2, "reason": "시간 변경", "start_time": "10:00"},
+    )
+    assert kept.status_code == 200, kept.text
+    assert kept.json()["additional_exams"] == ["ABDOMINAL_US", "CAROTID_US"]
+    cleared = client.patch(
+        f"/api/appointments/{appointment_id}",
+        headers=_headers(csrf_token),
+        json={"row_version": 3, "reason": "초음파 취소", "additional_exams": []},
+    )
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["additional_exams"] == []
+
+    events = client.get(f"/api/appointments/{appointment_id}/history").json()
+    exam_change = events[1]
+    assert exam_change["changed_fields"] == ["additional_exams"]
+    assert exam_change["before_values"]["additional_exams"] == ["ABDOMINAL_US", "THYROID_US"]
+    assert exam_change["after_values"]["additional_exams"] == ["ABDOMINAL_US", "CAROTID_US"]
+
+    unchanged = client.patch(
+        f"/api/appointments/{appointment_id}",
+        headers=_headers(csrf_token),
+        json={"row_version": 4, "reason": "같은 값", "additional_exams": []},
+    )
+    assert unchanged.status_code == 422
+    assert unchanged.json()["code"] == "APPOINTMENT_NO_CHANGES"
+
+
+def test_ultrasound_exams_reject_duplicates_and_unknown_codes(
+    client: TestClient, scheduling_admins: SeededIdentity
+) -> None:
+    csrf_token = _login_admin(client)
+    patient_id = _create_patient(client, csrf_token)
+    for exams in (["CARDIAC_US", "CARDIAC_US"], ["BREAST_US"]):
+        refused = client.post(
+            "/api/appointments",
+            headers=_headers(csrf_token),
+            json={
+                "patient_id": patient_id,
+                "service_date": iso(BOOKING_DAY),
+                "start_time": "09:00",
+                "care_type": "GENERAL",
+                "procedures": UPPER,
+                "additional_exams": exams,
+            },
+        )
+        assert refused.status_code == 422, refused.text

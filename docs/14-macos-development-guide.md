@@ -12,8 +12,8 @@
 | 구현 완료 | Sprint 1~3B, Sprint 4A 인적사항 1·2차 확인, Sprint 4B 대장내시경 복용약 확인·의사 결정, Sprint 4C 검사 준비 완료 Gate |
 | 최근 보고서 | [13 Sprint 4B](./13-sprint-4b-medication-review-report.md), [15 Sprint 4C](./15-sprint-4c-preparation-gate-report.md) |
 | 최근 QA | [2026-09-23 복용약](./qa/2026-09-23-medication-review.md), [2026-10-02 준비 완료 Gate](./qa/2026-10-02-preparation-gate.md) |
-| 자동 검사 | Backend Test 125개 + PostgreSQL 전용 12개, Frontend Test 52개, Browser E2E 7개 모두 통과(2026-10-02) |
-| Migration 최신 | `20261001_0010` (검사 준비 완료) |
+| 자동 검사 | Backend Test 127개 + PostgreSQL 전용 12개, Frontend Test 54개, Browser E2E 7개 모두 통과(2026-10-02) |
+| Migration 최신 | `20261002_0011` (예약별 초음파 추가 검사) |
 
 Windows 개발 PC에서 확인한 도구 버전은 Python 3.13, Node.js 24, PostgreSQL 16.14(Docker)다.
 

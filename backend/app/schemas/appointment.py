@@ -10,6 +10,7 @@ ProcedureCode = Literal["UPPER", "COLON"]
 ProcedureSet = Literal["SET_60", "SET_90"]
 SedationMode = Literal["SEDATED", "NON_SEDATED"]
 CareType = Literal["GENERAL", "SCREENING"]
+AdditionalExamCode = Literal["ABDOMINAL_US", "THYROID_US", "CARDIAC_US", "CAROTID_US"]
 BookingBucket = Literal[
     "STANDARD_MORNING", "AFTERNOON_EXCEPTION", "SAME_DAY_EXTENSION"
 ]
@@ -49,6 +50,11 @@ def _ensure_unique_procedures(
     return set(codes)
 
 
+def _ensure_unique_exams(exams: list[AdditionalExamCode]) -> None:
+    if len(exams) != len(set(exams)):
+        raise ValueError("같은 초음파 검사를 중복 선택할 수 없습니다.")
+
+
 class AppointmentCreateRequest(BaseModel):
     patient_id: UUID
     service_date: date
@@ -64,10 +70,12 @@ class AppointmentCreateRequest(BaseModel):
     same_day_preparation_confirmed: bool = False
     same_day_clinician_confirmed: bool = False
     same_day_escort_confirmed: bool = False
+    additional_exams: list[AdditionalExamCode] = Field(default_factory=list, max_length=4)
 
     @model_validator(mode="after")
     def procedures_must_be_unique(self) -> AppointmentCreateRequest:
         codes = _ensure_unique_procedures(self.procedures)
+        _ensure_unique_exams(self.additional_exams)
         if self.procedure_set is not None and codes != {"UPPER", "COLON"}:
             raise ValueError("세트60·세트90은 위·대장 동시검사에서만 선택할 수 있습니다.")
         if self.booking_bucket == "AFTERNOON_EXCEPTION" and not self.exception_reason:
@@ -110,11 +118,15 @@ class AppointmentChangeRequest(BaseModel):
         default=None, min_length=1, max_length=2
     )
     procedure_set: ProcedureSet | None = None
+    # 보내지 않으면 그대로 두고, 빈 목록을 보내면 모두 뺀다.
+    additional_exams: list[AdditionalExamCode] | None = Field(default=None, max_length=4)
 
     @model_validator(mode="after")
     def procedures_must_be_unique(self) -> AppointmentChangeRequest:
         if self.procedures is not None:
             _ensure_unique_procedures(self.procedures)
+        if self.additional_exams is not None:
+            _ensure_unique_exams(self.additional_exams)
         return self
 
 
@@ -166,6 +178,7 @@ class AppointmentResponse(BaseModel):
     exception_confirmed_at: datetime | None
     schedule_policy_version: str
     procedures: list[AppointmentProcedureResponse]
+    additional_exams: list[AdditionalExamCode]
     verification_state: VerificationState
     medication_state: MedicationState
     preparation_state: PreparationState

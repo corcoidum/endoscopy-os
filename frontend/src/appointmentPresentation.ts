@@ -1,4 +1,10 @@
-import type { AppointmentEventType, AppointmentHistoryEvent } from "./appointmentsApi";
+import {
+  ADDITIONAL_EXAM_LABELS,
+  additionalExamCodesFrom,
+  type AppointmentChange,
+  type AppointmentEventType,
+  type AppointmentHistoryEvent,
+} from "./appointmentsApi.ts";
 import type { Appointment } from "./data";
 import { MEDICATION_QUEUE_ORDER, type MedicationState } from "./medicationsApi.ts";
 import type { VerificationState, VerificationSubject } from "./verificationsApi";
@@ -21,6 +27,7 @@ const FIELD_LABELS: Record<string, string> = {
   care_type: "진료 구분",
   workflow_state: "상태",
   exception_status: "오후 예외 확인",
+  additional_exams: "초음파",
 };
 
 const VALUE_LABELS: Record<string, string> = {
@@ -39,11 +46,18 @@ const VALUE_LABELS: Record<string, string> = {
 function formatValue(value: unknown): string {
   if (value === null || value === undefined || value === "") return "없음";
   if (Array.isArray(value)) {
+    if (value.length === 0) return "없음";
+    // 초음파는 코드 문자열 목록이다.
+    if (value.every((item) => typeof item === "string")) {
+      return value
+        .map((code: string) => ADDITIONAL_EXAM_LABELS[code as keyof typeof ADDITIONAL_EXAM_LABELS] ?? code)
+        .join(", ");
+    }
     return value
       .map((item) => {
         const procedure = item as { procedure_code?: string; sedation_mode?: string };
         const name = procedure.procedure_code === "COLON" ? "대장" : "위";
-        return procedure.sedation_mode === "SEDATED" ? `${name}(수면)` : name;
+        return procedure.sedation_mode === "SEDATED" ? `${name}(수면)` : `${name}(비수면)`;
       })
       .join("·");
   }
@@ -144,4 +158,65 @@ export function medicationQueue<T extends Pick<Appointment, "date" | "start" | "
       if (byState !== 0) return byState;
       return `${left.date} ${left.start}`.localeCompare(`${right.date} ${right.start}`);
     });
+}
+
+function sedationLabel(sedated: boolean): string {
+  return sedated ? "수면" : "비수면";
+}
+
+/** 예약 변경 Dialog에서 저장 전에 보여 줄 "무엇이 바뀌는지" 목록. */
+export function describeAppointmentChange(
+  appointment: Appointment,
+  change: AppointmentChange,
+): string[] {
+  const lines: string[] = [];
+  if (change.serviceDate !== appointment.date) {
+    lines.push(`검사일: ${appointment.date} → ${change.serviceDate}`);
+  }
+  if (change.startTime && change.startTime !== appointment.start) {
+    lines.push(`시작: ${appointment.start} → ${change.startTime}`);
+  }
+  if (change.procedure !== appointment.procedure) {
+    lines.push(`검사: ${appointment.procedure} → ${change.procedure}`);
+  }
+  if (
+    change.procedure === "위·대장" &&
+    appointment.procedure === "위·대장" &&
+    change.procedureSet !== (appointment.procedureSet ?? "세트60")
+  ) {
+    lines.push(`세트: ${appointment.procedureSet ?? "세트60"} → ${change.procedureSet}`);
+  }
+  const hadUpper = appointment.procedure !== "대장";
+  const hadColon = appointment.procedure !== "위";
+  const hasUpper = change.procedure !== "대장";
+  const hasColon = change.procedure !== "위";
+  const upperBefore = appointment.upperSedation ?? false;
+  const colonBefore = appointment.colonSedation ?? false;
+  if (hasUpper && (!hadUpper || change.upperSedation !== upperBefore)) {
+    lines.push(
+      hadUpper
+        ? `위내시경: ${sedationLabel(upperBefore)} → ${sedationLabel(change.upperSedation)}`
+        : `위내시경: ${sedationLabel(change.upperSedation)}`,
+    );
+  }
+  if (hasColon && (!hadColon || change.colonSedation !== colonBefore)) {
+    lines.push(
+      hadColon
+        ? `대장내시경: ${sedationLabel(colonBefore)} → ${sedationLabel(change.colonSedation)}`
+        : `대장내시경: ${sedationLabel(change.colonSedation)}`,
+    );
+  }
+  if (change.careCategory !== appointment.careCategory) {
+    lines.push(`진료 구분: ${appointment.careCategory} → ${change.careCategory}`);
+  }
+  const before = additionalExamCodesFrom(appointment.additionalExaminations ?? []);
+  const added = change.additionalExams.filter((code) => !before.includes(code));
+  const removed = before.filter((code) => !change.additionalExams.includes(code));
+  if (added.length > 0) {
+    lines.push(`초음파 추가: ${added.map((code) => ADDITIONAL_EXAM_LABELS[code]).join(", ")}`);
+  }
+  if (removed.length > 0) {
+    lines.push(`초음파 제외: ${removed.map((code) => ADDITIONAL_EXAM_LABELS[code]).join(", ")}`);
+  }
+  return lines;
 }

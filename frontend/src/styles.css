@@ -5982,3 +5982,100 @@ fieldset.medication-decision:disabled {
 .preparation-checks li span {
   justify-self: end;
 }
+
+/* 예약 변경 Dialog: 검사 구성·수면·진료 구분을 가로 선택 버튼으로 둔다. */
+.change-options {
+  display: grid;
+  gap: 8px;
+}
+
+.change-choice-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.change-choice-row > span {
+  color: #4b5568;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.change-segmented {
+  display: inline-flex;
+  justify-self: start;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+}
+
+.change-segmented button {
+  min-width: 72px;
+  padding: 7px 14px;
+  border: 0;
+  border-right: 1px solid var(--border);
+  background: #fff;
+  color: #4b5568;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.change-segmented button:last-child {
+  border-right: 0;
+}
+
+.change-segmented button.is-selected {
+  background: var(--indigo-soft);
+  color: var(--indigo);
+  box-shadow: inset 0 0 0 1px #a8b9f2;
+}
+
+.change-segmented button:disabled,
+.change-exam-chips button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.change-exam-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.change-exam-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: #fff;
+  color: #4b5568;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.change-exam-chips button.is-selected {
+  border-color: #96cfb6;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.change-summary {
+  padding: 10px 12px;
+  border: 1px solid #c7d4f5;
+  border-radius: 6px;
+  background: #f5f8ff;
+  font-size: 12px;
+}
+
+.change-summary ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}

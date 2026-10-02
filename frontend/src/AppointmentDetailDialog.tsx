@@ -343,10 +343,11 @@ export function AppointmentDetailDialog({
               <dl className="appointment-detail-list appointment-detail-list--wide">
                 <div><dt>위 수면</dt><dd>{appointment.upperSedation === undefined || appointment.procedure === "대장" ? "해당 없음" : appointment.upperSedation ? "수면" : "비수면"}</dd></div>
                 <div><dt>대장 수면</dt><dd>{appointment.colonSedation === undefined || appointment.procedure === "위" ? "해당 없음" : appointment.colonSedation ? "수면" : "비수면"}</dd></div>
+                <div><dt>초음파</dt><dd>{appointment.additionalExaminations?.length ? appointment.additionalExaminations.join(", ") : "없음"}</dd></div>
               </dl>
               <p className="unconnected-note">
                 <Icon name="info" />
-                장정결제·추가 검사·D-1 안내는 아직 실제 기록과 연결하지 않아 표시하지 않습니다.
+                장정결제·lab·CLO·D-1 안내는 아직 실제 기록과 연결하지 않아 표시하지 않습니다.
               </p>
             </section>
           )}

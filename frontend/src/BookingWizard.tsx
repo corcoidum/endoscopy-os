@@ -1455,7 +1455,7 @@ export function BookingWizard({
             <span>
               <strong>Backend 저장 범위</strong>
               환자 식별·검사·일정·예약 구분{draft.bookingOrigin === "SAME_DAY" ? "·당일 확인" : ""}과 복용약 확인·의사 중단
-              결정을 저장합니다. 검진 정보, 장정결제, 추가 검사, 예약금은 아직 정적 Prototype입니다.
+              결정, 초음파 추가 검사를 저장합니다. 검진 정보, 장정결제, lab·CLO, 예약금은 아직 정적 Prototype입니다.
             </span>
           </div>
         )}

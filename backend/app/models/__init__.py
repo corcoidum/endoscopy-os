@@ -2,6 +2,7 @@
 
 from app.models.appointment import (
     Appointment,
+    AppointmentAdditionalExam,
     AppointmentHistoryEvent,
     AppointmentProcedure,
     ScheduleAdditionalSlot,
@@ -30,6 +31,7 @@ from app.models.verification import PatientVerification
 __all__ = [
     "IAM_SCHEMA",
     "Appointment",
+    "AppointmentAdditionalExam",
     "AppointmentHistoryEvent",
     "AppointmentPreparation",
     "AppointmentProcedure",

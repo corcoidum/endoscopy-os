@@ -157,6 +157,7 @@ def get_appointment(
         appointment_id,
         options=(
             selectinload(Appointment.procedures),
+            selectinload(Appointment.additional_exams),
             selectinload(Appointment.resource),
             selectinload(Appointment.patient),
             selectinload(Appointment.verifications),
@@ -220,6 +221,7 @@ def create_appointment(
             same_day_preparation_confirmed=payload.same_day_preparation_confirmed,
             same_day_clinician_confirmed=payload.same_day_clinician_confirmed,
             same_day_escort_confirmed=payload.same_day_escort_confirmed,
+            additional_exams=payload.additional_exams,
             actor_user_id=principal.user.id,
         )
         db.commit()
@@ -253,6 +255,7 @@ def change_appointment(
             care_type=payload.care_type,
             procedures=payload.procedures,
             procedure_set=payload.procedure_set,
+            additional_exams=payload.additional_exams,
         )
         db.commit()
     except IntegrityError as exc:

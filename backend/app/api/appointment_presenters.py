@@ -71,6 +71,7 @@ def present_appointment(appointment: Appointment) -> AppointmentResponse:
             )
             for item in appointment.procedures
         ],
+        additional_exams=[item.exam_code for item in appointment.additional_exams],
         verification_state=verification_state(appointment.verifications),
         medication_state=medication_state(appointment),
         preparation_state=preparation_state(appointment),

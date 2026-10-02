@@ -11,6 +11,7 @@ from app.core.clock import SEOUL, to_seoul, today_in_seoul
 from app.core.exceptions import ApiError
 from app.models import (
     Appointment,
+    AppointmentAdditionalExam,
     AppointmentHistoryEvent,
     AppointmentProcedure,
     MedicationReview,
@@ -20,6 +21,7 @@ from app.models import (
     ScheduleResource,
 )
 from app.schemas.appointment import (
+    AdditionalExamCode,
     AppointmentProcedureInput,
     BookingBucket,
     BookingOrigin,
@@ -664,6 +666,7 @@ def create_appointment(
     same_day_preparation_confirmed: bool = False,
     same_day_clinician_confirmed: bool = False,
     same_day_escort_confirmed: bool = False,
+    additional_exams: list[AdditionalExamCode] | None = None,
     now: datetime | None = None,
 ) -> Appointment:
     _reject_past_service_date(service_date, now=now)
@@ -756,6 +759,10 @@ def create_appointment(
             )
             for item in procedures
         ],
+        additional_exams=[
+            AppointmentAdditionalExam(exam_code=code)
+            for code in sorted(set(additional_exams or []))
+        ],
     )
     db.add(appointment)
     db.flush()
@@ -813,6 +820,7 @@ def appointment_snapshot(appointment: Appointment) -> dict[str, object]:
                 appointment.procedures, key=lambda item: item.procedure_code
             )
         ],
+        "additional_exams": sorted(item.exam_code for item in appointment.additional_exams),
     }
 
 
@@ -852,6 +860,7 @@ def _get_appointment_for_update(db: Session, appointment_id: UUID) -> Appointmen
         .with_for_update()
         .options(
             selectinload(Appointment.procedures),
+            selectinload(Appointment.additional_exams),
             selectinload(Appointment.resource),
             selectinload(Appointment.patient),
             selectinload(Appointment.verifications),
@@ -903,6 +912,16 @@ def _replace_procedures(
         )
 
 
+def _replace_additional_exams(appointment: Appointment, codes: set[str]) -> None:
+    # 남는 검사 행은 그대로 두고 빠진 것만 지워 Unique 제약 충돌을 피한다.
+    for exam in list(appointment.additional_exams):
+        if exam.exam_code not in codes:
+            appointment.additional_exams.remove(exam)
+    existing = {item.exam_code for item in appointment.additional_exams}
+    for code in sorted(codes - existing):
+        appointment.additional_exams.append(AppointmentAdditionalExam(exam_code=code))
+
+
 def change_appointment(
     db: Session,
     *,
@@ -915,6 +934,7 @@ def change_appointment(
     care_type: CareType | None = None,
     procedures: list[AppointmentProcedureInput] | None = None,
     procedure_set: ProcedureSet | None = None,
+    additional_exams: list[AdditionalExamCode] | None = None,
     now: datetime | None = None,
 ) -> Appointment:
     """같은 Appointment의 Revision으로 일정을 변경한다(DEC-16)."""
@@ -979,11 +999,16 @@ def change_appointment(
         or ends_at != old_end
         or set(old_sedation) != new_codes
     )
+    old_exams = {item.exam_code for item in appointment.additional_exams}
+    new_exams: set[str] = (
+        set(additional_exams) if additional_exams is not None else old_exams
+    )
     if (
         not schedule_changed
         and new_care_type == appointment.care_type
         and new_sedation == old_sedation
         and new_procedure_set == appointment.procedure_set
+        and new_exams == old_exams
     ):
         raise ApiError(
             status_code=422,
@@ -1013,6 +1038,7 @@ def change_appointment(
     appointment.procedure_set = new_procedure_set
     appointment.schedule_policy_version = policy.policy_version
     _replace_procedures(appointment, new_sedation)
+    _replace_additional_exams(appointment, new_exams)
     if appointment.booking_bucket == "AFTERNOON_EXCEPTION" and schedule_changed:
         # 날짜·시간·검사가 바뀐 오후 예외는 변경한 직원이 아닌 다른 직원이 다시 확인한다.
         appointment.exception_registered_by_user_id = actor_user_id
@@ -1214,6 +1240,7 @@ def list_appointments(
             )
             .options(
                 selectinload(Appointment.procedures),
+                selectinload(Appointment.additional_exams),
                 selectinload(Appointment.resource),
                 selectinload(Appointment.patient),
                 selectinload(Appointment.verifications),

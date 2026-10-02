@@ -66,7 +66,8 @@ export function AppointmentPreparationPanel({
     };
   }, [appointmentId, key]);
 
-  const status = result?.key === key ? result.status : null;
+  // 다시 받는 동안에는 직전 상태를 그대로 보여 줘 펼친 이력·입력이 닫히지 않게 한다.
+  const status = result?.key === key ? result.status : (result?.status ?? null);
   if (!status) {
     return (
       <section className="verification-panel" aria-label="검사 준비 완료">

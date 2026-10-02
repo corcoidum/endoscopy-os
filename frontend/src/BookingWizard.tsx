@@ -486,8 +486,9 @@ export function BookingWizard({
               </div>
             </div>
           )}
-          <label className="field">
-            <span>검사 종류</span>
+          {/* label로 감싸면 첫 버튼 이름이 묶음 전체 글자가 되므로 group으로 둔다. */}
+          <div className="field" role="group" aria-labelledby="booking-procedure-label">
+            <span id="booking-procedure-label">검사 종류</span>
             <div className="choice-cards choice-cards--three">
               {(["위", "대장", "위·대장"] as const).map((procedure) => (
                 <button
@@ -506,7 +507,7 @@ export function BookingWizard({
                 </button>
               ))}
             </div>
-          </label>
+          </div>
           {draft.procedure === "위·대장" && (
             <fieldset className="field procedure-set-field">
               <legend>진행담당</legend>

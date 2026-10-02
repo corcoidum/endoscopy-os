@@ -1,4 +1,4 @@
-import { apiRequest } from "./api";
+import { apiRequest } from "./api.ts";
 
 export type PatientSex = "MALE" | "FEMALE";
 export type AgeMethod = "FULL_AGE" | "SCREENING_YEAR_AGE";

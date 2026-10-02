@@ -293,7 +293,9 @@ export const appointmentsApi = {
     );
   },
 
-  async findExactPatient(draft: BookingDraft): Promise<PatientSummaryResponse | null> {
+  async findExactPatient(
+    draft: Pick<BookingDraft, "name" | "chartNumber" | "dateOfBirth" | "sex">,
+  ): Promise<PatientSummaryResponse | null> {
     const params = new URLSearchParams({
       query: draft.chartNumber.trim(),
       birth_date: draft.dateOfBirth,

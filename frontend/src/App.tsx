@@ -4,6 +4,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { resolveBookingPatient } from "./bookingPatient";
+import { TextScaleControl } from "./TextScaleControl";
 import { calendarQueries } from "./calendarQueries";
 import { useDayPolicies } from "./dayPolicies";
 import { bookingWindowEnd } from "./BookingDatePicker";
@@ -122,6 +124,7 @@ function Workbench({
     hasAnyPermission(user, ["appointment.create"]) &&
     hasAnyPermission(user, ["patient.read"]);
   const canUpdateAppointment = hasAnyPermission(user, ["appointment.update"]);
+  const canCreatePatient = hasAnyPermission(user, ["patient.create"]);
   const canCancelAppointment = hasAnyPermission(user, ["appointment.cancel"]);
   const canRecordNoShow = hasAnyPermission(user, ["appointment.no_show"]);
   const canApproveExtension = hasAnyPermission(user, ["schedule_override.approve"]);
@@ -430,12 +433,8 @@ function Workbench({
       if (!csrfToken) {
         throw new ApiError(403, "보안 세션 정보가 없습니다. 다시 로그인해 주세요.");
       }
-      const patient = await appointmentsApi.findExactPatient(draft);
-      if (!patient) {
-        throw new Error(
-          "등록된 합성 환자와 이름·차트번호·생년월일·성별이 정확히 일치하지 않습니다. 합성 환자 Seed 정보를 확인해 주세요.",
-        );
-      }
+      // 기존 환자를 찾고, 처음 보는 차트번호면 새 환자로 등록한다.
+      const patient = await resolveBookingPatient(draft, csrfToken, canCreatePatient);
       // 의사 중단 결정을 함께 저장하려면 결정 의사 Profile이 정확히 한 명 있어야 한다.
       // 예약을 먼저 만들고 복용약만 빠지는 일이 없도록 예약 저장 전에 확인한다.
       const saveMedication = wizardMedicationTouched(draft);
@@ -497,10 +496,11 @@ function Workbench({
           9000,
         );
       } else {
+        const saved = saveMedication ? "예약과 복용약 확인을 저장했습니다." : "예약을 저장했습니다.";
         notify(
-          saveMedication
-            ? `${created.name}님의 예약과 복용약 확인을 Backend에 저장했습니다.`
-            : `${created.name}님의 예약을 Backend에 저장했습니다.`,
+          patient.created
+            ? `${created.name}님을 신규 환자로 등록하고 ${saved}`
+            : `${created.name}님의 ${saved}`,
         );
       }
     }
@@ -797,6 +797,7 @@ function Workbench({
               </button>
             </>
           ) : null}
+          <TextScaleControl />
           <button className="icon-button" title="알림">
             <Icon name="bell" />
             <span className="notification-dot">3</span>

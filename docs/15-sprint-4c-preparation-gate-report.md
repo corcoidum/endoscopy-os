@@ -7,7 +7,8 @@
 - 결정: 중단 결정 약은 **실제 중단 확인까지** 끝나야 준비 완료할 수 있다(2026-10-01 사용자 결정).
 - 범위 밖: PACS 수기확인(DEC-31 미정), 장정결제·추가 검사 등 준비 Checklist, 내원·검사 시작
   기록, Git push·외부 배포·운영 Database 변경
-- 함께 고친 결함: 예약 등록 달력의 날짜별 `가능 N`(커밋 `93201b9`, 4장)
+- 관련 QA 기록: [2026-10-02 검사 준비 완료 Gate QA](./qa/2026-10-02-preparation-gate.md)
+- 함께 고친 결함: 예약 등록 달력의 날짜별 `가능 N`(커밋 `93201b9`, 6장)
 
 ## 1. 이번 단계로 고른 이유
 
@@ -104,17 +105,18 @@ Index, 역할 정의. 기존 복용약 Test 2개는 새 규칙(안내 뒤 `HOLD_
 
 새 Frontend Test(`tests/preparations-api.test.ts`, 3개)와 예약 응답 Mapping Test를 더했다.
 
-## 4. 실행하지 않은 검사와 이유
+## 4. Docker 복구 뒤 실행한 검사(2026-10-02)
 
-- **Browser 화면 확인, `scripts/e2e.sh`, `scripts/pg-test.sh`**: 실행 환경 문제로 못 했다. Docker
-  Desktop 4.90.0이 시작할 때 `%LOCALAPPDATA%\Docker\run\sailor-ingest.sock`(2026-09-23에 남은
-  AF_UNIX Socket)을 열지 못해 멈춘다. Docker·WSL을 끄고 지우려 했지만 "파일에 액세스할 수
-  없습니다"로 실패했다. 재부팅 뒤 다시 시도한다.
-- E2E는 미리 써 두었다.
-  - `e2e/preparation.spec.ts`: 이중확인을 끝낸 예약의 준비 완료·취소·이력, 확인 전 예약의 비활성 버튼
-  - `e2e/medication-review.spec.ts`: 안내 뒤 `실제 중단 확인 필요` → 중단 확인 뒤 `약제 확인 완료`
-  - `e2e/booking-calendar.spec.ts`: 예약 등록 달력이 화면 밖 주의 예약을 세는지(커밋 `93201b9`)
-- 그래서 QA 기록(`docs/qa/`)도 아직 없다. 화면 확인 뒤 남긴다.
+2026-10-01에는 Docker Desktop이 시작할 때 `%LOCALAPPDATA%\Docker\run\sailor-ingest.sock`을 열지
+못해 멈춰 아래 검사를 미뤘다. 2026-10-02 Docker를 다시 실행한 뒤 모두 돌렸다.
+
+| 검사 | 결과 |
+|---|---|
+| `scripts/pg-test.sh` | PostgreSQL 전용 12개 통과(Migration `20261001_0010`, Schema·ORM 비교 포함) |
+| `scripts/e2e.sh` | 7개 통과(새 `booking-calendar`, `preparation` 2개, 바꾼 `medication-review` 포함) |
+| 화면 확인 | Gate 차단·준비 완료·핵심정보 변경 뒤 준비 보류 3가지 통과 |
+
+QA 기록: [2026-10-02 검사 준비 완료 Gate QA](./qa/2026-10-02-preparation-gate.md)
 
 ## 5. 남은 제한
 
@@ -129,6 +131,6 @@ Index, 역할 정의. 기존 복용약 Test 2개는 새 규칙(안내 뒤 `HOLD_
 
 | 구분 | 내용 |
 |---|---|
-| 실행 환경 문제 | Docker Desktop 시작 실패(4장). 제품 코드와 무관하다. |
+| 실행 환경 문제 | 2026-10-01 Docker Desktop 시작 실패(4장). 제품 코드와 무관하며 2026-10-02 Docker 재실행으로 풀렸다. |
 | 제품 결함(수정) | 예약 등록 달력의 날짜별 `가능 N`이 주간 보드가 불러온 예약만으로 계산됐다. 이제 오늘부터 4개월 예약을 API 한도 단위로 받아 세고, 받는 중에는 `확인 중`, 실패하면 숨긴다. |
 | 제품 결함(수정) | 중단 결정 약을 환자에게 안내만 하면 실제 중단 확인 전에도 `약제 확인 완료`로 보였다. 이제 `실제 중단 확인 필요`로 남는다. |

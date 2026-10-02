@@ -11,8 +11,8 @@
 |---|---|
 | 구현 완료 | Sprint 1~3B, Sprint 4A 인적사항 1·2차 확인, Sprint 4B 대장내시경 복용약 확인·의사 결정, Sprint 4C 검사 준비 완료 Gate |
 | 최근 보고서 | [13 Sprint 4B](./13-sprint-4b-medication-review-report.md), [15 Sprint 4C](./15-sprint-4c-preparation-gate-report.md) |
-| 최근 QA | [2026-09-22 이중확인](./qa/2026-09-22-identity-verification.md), [2026-09-23 복용약](./qa/2026-09-23-medication-review.md) |
-| 자동 검사 | Backend Test 125개, Frontend Test 52개 통과(2026-10-01). PostgreSQL 전용 12개와 Browser E2E(7개로 늘어남)는 Docker Desktop 시작 오류로 이번에 실행하지 못함 |
+| 최근 QA | [2026-09-23 복용약](./qa/2026-09-23-medication-review.md), [2026-10-02 준비 완료 Gate](./qa/2026-10-02-preparation-gate.md) |
+| 자동 검사 | Backend Test 125개 + PostgreSQL 전용 12개, Frontend Test 52개, Browser E2E 7개 모두 통과(2026-10-02) |
 | Migration 최신 | `20261001_0010` (검사 준비 완료) |
 
 Windows 개발 PC에서 확인한 도구 버전은 Python 3.13, Node.js 24, PostgreSQL 16.14(Docker)다.
@@ -150,14 +150,9 @@ Claude Code 같은 도구로 이어서 작업할 때는 새 세션이 이전 대
 
 ## 6. 다음 작업 후보
 
-1. (먼저) 재부팅 등으로 Docker를 살린 뒤 `scripts/e2e.sh`, `scripts/pg-test.sh`, 화면 확인을 하고
-   QA 기록을 남긴다. Sprint 4C 준비 완료 Gate와 달력 수정은 아직 Browser로 확인하지 않았다.
-2. (2026-10-01 완료, Browser 확인 대기) 준비 완료 Gate. 장정결제 등 준비 Checklist는 아직 Gate에 없다.
-3. (2026-10-01 수정, Browser 확인 대기) 예약 등록 2단계 달력의 날짜별 `가능 N`이 지금 화면이
-   불러온 예약만으로 계산되던 문제. 이제 예약 창(오늘부터 4개월) 전체 예약을 받아 세고, 받는 중에는
-   `확인 중`, 실패하면 가능 수를 숨긴다. 회귀 E2E `frontend/e2e/booking-calendar.spec.ts`를
-   더했으나 Docker Desktop 시작 오류로 아직 실행하지 못했다. 다음에 `scripts/e2e.sh`와 화면 확인 뒤
-   QA 기록을 남긴다.
+1. 준비 Checklist 범위를 정한 뒤 장정결제 확인을 실제 기록으로 만들고 준비 완료 Gate에 더한다.
+2. 당일 검사 업무목록(PRO-001): 오늘 화면을 실제 예약으로 바꾸고 준비·이중확인·약제 경고를 모은다.
+3. QA 관찰 정리: 위내시경만 있는 예약의 복용약 Panel 표시, 주간 카드 준비 표시 크기.
 4. PACS 수기확인: DEC-31(검사 시작 필수 여부)이 정해진 뒤 진행한다.
 5. 약제 Master(MED-001): 참고 중단기간은 원내 의사가 출처와 함께 입력해야 한다.
 6. 아래 결정 대기 항목을 정한다. 준비 Checklist 범위가 정해지면 장정결제 확인을 Gate에 더한다.

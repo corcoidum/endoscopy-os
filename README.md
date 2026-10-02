@@ -149,7 +149,8 @@ Test)을 통과해 종료했습니다.
   예약, 단계별 유효 확인 유일성, 확인과 핵심정보 변경의 경합도 검사합니다.
 - `scripts/e2e.ps1`이 일회용 PostgreSQL과 실제 Backend·Browser로 예약 변경·이력·
   취소, 일정 예외 승인·취소, 두 직원의 1·2차 확인·정정·재확인·무효화, 복용약 확인·
-  의사 결정·안내·검사일 변경 재검토 흐름을 확인합니다.
+  의사 결정·안내·실제 중단 확인·검사일 변경 재검토, 준비 완료 기록·취소와 확인 전 차단,
+  예약 등록 달력의 날짜별 가능 수 흐름을 확인합니다.
 
 상세 결과는 [Sprint 3B 2단계 보고서](./docs/11-sprint-3b-stage2-frontend-api-report.md),
 [Sprint 3B 종료 검증·Sprint 4A 보고서](./docs/12-sprint-4a-identity-verification-report.md),

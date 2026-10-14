@@ -1,3 +1,4 @@
+import { D1QueuePanel } from "./D1QueuePanel";
 import { useEffect, useState } from "react";
 import { appointmentsApi } from "./appointmentsApi";
 import { addCalendarDays, seoulTodayIso } from "./calendarDates";
@@ -119,17 +120,23 @@ function QueueTable({
 
 /**
  * 확인 업무 화면. 실제 예약의 인적사항 이중확인과 대장내시경 복용약 확인 대기만 보여 준다.
- * D-1 연락은 아직 실제 기록과 연결하지 않아 이 목록에 섞지 않는다.
+ * D-1은 별도 API Queue에서 대상일과 미완료 Risk를 조회한다.
  */
 export function VerificationQueueView({
   revision,
   canReadMedication,
+  canReadD1,
+  onD1Loaded,
+  onOpenD1,
   onOpen,
   onOpenMedication,
   onLoaded,
 }: {
   revision: number;
   canReadMedication: boolean;
+  canReadD1: boolean;
+  onD1Loaded: (appointments: Appointment[]) => void;
+  onOpenD1: (appointment: Appointment) => void;
   onOpen: (appointment: Appointment) => void;
   onOpenMedication: (appointment: Appointment) => void;
   onLoaded: (appointments: Appointment[]) => void;
@@ -148,10 +155,12 @@ export function VerificationQueueView({
           <h1>확인 업무 대기</h1>
           <p>
             인적사항 1·2차 확인{canReadMedication ? "과 대장내시경 복용약 확인" : ""}이 끝나지 않은
-            실제 예약입니다. D-1 연락은 아직 연결하지 않아 이 목록에 포함하지 않습니다.
+            실제 예약입니다. D-1 연락·준비 미완료는 아래 Risk Dashboard에서 확인합니다.
           </p>
         </div>
       </div>
+
+      {canReadD1 && <D1QueuePanel revision={revision} onLoaded={onD1Loaded} onOpen={onOpenD1} />}
 
       {!loaded ? (
         <p className="field-note">확인 대기 예약을 불러오는 중입니다.</p>
@@ -293,7 +302,7 @@ function PriorityCard({
 
 /**
  * 주간 보드 왼쪽 업무 Queue. 확인 업무 화면과 같은 실제 예약의 이중확인·복용약 대기만 보여 준다.
- * D-1 연락·예약금은 아직 실제 기록과 연결하지 않아 Prototype 값을 섞지 않는다.
+ * D-1은 확인 업무의 별도 API Queue에서 다룬다. 예약금 Prototype은 섞지 않는다.
  */
 export function VerificationPriorityQueue({
   revision,
@@ -387,7 +396,7 @@ export function VerificationPriorityQueue({
           </>
         )}
         <p className="unconnected-note">
-          D-1 연락·예약금은 아직 실제 기록과 연결하지 않아 표시하지 않습니다.
+          D-1 연락·준비 확인은 모든 확인 업무의 Risk Dashboard에서 처리합니다. 예약금은 아직 연결하지 않았습니다.
         </p>
       </div>
 

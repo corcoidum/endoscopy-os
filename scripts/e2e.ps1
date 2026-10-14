@@ -29,6 +29,8 @@ if (-not (Test-Path (Join-Path $frontendDir "node_modules\@playwright\test"))) {
 
 # 이 Script가 바꾼 환경변수는 끝나면 원래대로 돌려놓는다.
 $e2eEnv = @{
+    # 합성 QA 정책일 뿐 DEC-02 운영 승인이 아니다.
+    D1_POLICY                  = "CALENDAR_DAY"
     APP_ENV                    = "development"
     DATABASE_URL               = "postgresql+psycopg://postgres:$dbPassword@127.0.0.1:$DatabasePort/clinic_e2e"
     SESSION_SECRET             = "synthetic-e2e-session-secret-0123456789abcdef"
@@ -85,7 +87,7 @@ try {
     }
 
     Write-Host "[3/4] Backend를 http://127.0.0.1:$ApiPort 에서 시작합니다."
-    $backend = Start-Process -FilePath $uvicorn -WorkingDirectory $backendDir -PassThru -NoNewWindow `
+    $backend = Start-Process -FilePath $uvicorn -WorkingDirectory $backendDir -PassThru -WindowStyle Hidden `
         -ArgumentList @("app.main:app", "--host", "127.0.0.1", "--port", "$ApiPort", "--log-level", "warning")
     $ready = $false
     for ($i = 0; $i -lt 60; $i++) {

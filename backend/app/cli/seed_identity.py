@@ -21,6 +21,8 @@ from app.models import (
 )
 
 PERMISSIONS: dict[str, str] = {
+    "d1.read": "D-1 확인과 연락 이력 조회",
+    "d1.write": "D-1 연락·준비 확인 기록",
     "appointment.read": "일정과 예약 조회",
     "appointment.create": "예약 생성",
     "appointment.update": "예약 변경",
@@ -51,6 +53,8 @@ ROLE_DEFINITIONS: dict[str, tuple[str, set[str]]] = {
     "FRONT_DESK": (
         "원무 담당자",
         {
+            "d1.read",
+            "d1.write",
             "appointment.read",
             "appointment.create",
             "appointment.update",
@@ -68,6 +72,7 @@ ROLE_DEFINITIONS: dict[str, tuple[str, set[str]]] = {
     "ENDOSCOPY_STAFF": (
         "내시경 담당자",
         {
+            "d1.read",
             "appointment.read",
             "patient.read",
             "verification.secondary",

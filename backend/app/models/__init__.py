@@ -9,6 +9,7 @@ from app.models.appointment import (
     ScheduleDateOverride,
     ScheduleResource,
 )
+from app.models.d1 import D1Attempt, D1Task
 from app.models.iam import (
     IAM_SCHEMA,
     Permission,
@@ -35,6 +36,8 @@ __all__ = [
     "AppointmentHistoryEvent",
     "AppointmentPreparation",
     "AppointmentProcedure",
+    "D1Attempt",
+    "D1Task",
     "MedicationItem",
     "MedicationReview",
     "MedicationReviewRevision",

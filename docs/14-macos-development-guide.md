@@ -5,15 +5,15 @@
 - 원칙: 합성 환자·합성 직원 계정만 쓴다. 실제 환자정보, 운영 비밀값(`.env`), 운영 Database는
   맥북에 가져오지 않는다.
 
-## 1. 지금 상태 (2026-10-01 기준)
+## 1. 지금 상태 (2026-10-14 기준)
 
 | 구분 | 상태 |
 |---|---|
-| 구현 완료 | Sprint 1~3B, Sprint 4A 인적사항 1·2차 확인, Sprint 4B 대장내시경 복용약 확인·의사 결정, Sprint 4C 검사 준비 완료 Gate |
-| 최근 보고서 | [13 Sprint 4B](./13-sprint-4b-medication-review-report.md), [15 Sprint 4C](./15-sprint-4c-preparation-gate-report.md) |
-| 최근 QA | [2026-09-23 복용약](./qa/2026-09-23-medication-review.md), [2026-10-02 준비 완료 Gate](./qa/2026-10-02-preparation-gate.md) |
-| 자동 검사 | Backend Test 127개 + PostgreSQL 전용 12개, Frontend Test 54개, Browser E2E 7개 모두 통과(2026-10-02) |
-| Migration 최신 | `20261002_0011` (예약별 초음파 추가 검사) |
+| 구현 완료 | Sprint 1~3B, Sprint 4A 인적사항 1·2차 확인, Sprint 4B 복용약·의사 결정, Sprint 4C 준비 완료 Gate, Sprint 5A D-1 수기 확인(API·상세·확인 업무 Risk) |
+| 최근 보고서 | [15 Sprint 4C](./15-sprint-4c-preparation-gate-report.md), [16 Sprint 5A](./16-sprint-5a-d1-confirmation-report.md) |
+| 최근 QA | [2026-10-02 준비 Gate](./qa/2026-10-02-preparation-gate.md), [2026-10-14 D-1](./qa/2026-10-14-d1-confirmation.md) |
+| 자동 검사 | Backend Test 140개 + PostgreSQL 전용 14개, Frontend Test 61개, Browser E2E 9개 통과(2026-10-14 Windows 환경) |
+| Migration 최신 | `20261014_0012` (D-1 업무·연락 시도·권한) |
 
 Windows 개발 PC에서 확인한 도구 버전은 Python 3.13, Node.js 24, PostgreSQL 16.14(Docker)다.
 
@@ -125,6 +125,9 @@ scripts/dev.sh
 - Ctrl+C로 끝내면 서버와 DB Container를 멈춘다. 데이터는 Docker Volume `endoscopy-os-dev-pgdata`에
   남는다. 처음 상태로 돌리려면 `scripts/dev.sh --reset`.
 - Port를 바꾸려면 `DEV_DB_PORT`·`DEV_API_PORT`·`DEV_WEB_PORT`를 지정한다.
+- D-1은 DEC-02 정책 미설정 경고가 기본이다. 합성 QA에서 두 정책 중 하나를 명시적으로
+  시험하려면 `D1_POLICY=CALENDAR_DAY scripts/dev.sh` 또는
+  `D1_POLICY=PREVIOUS_OPERATION_DAY scripts/dev.sh`로 실행한다. 운영 정책을 승인한 것은 아니다.
 
 ## 4. Windows와 다른 점
 
@@ -170,3 +173,4 @@ Claude Code 같은 도구로 이어서 작업할 때는 새 세션이 이전 대
 | 중단 시작일 계산 | 날짜로 계산하지 않고 일수와 결정 당시 검사일만 남긴다 | "검사 N일 전"의 당일 포함 기준 |
 | 의사 결정 입력(DEC-32) | 입력자와 결정 의사를 함께 기록, 활성 의사 Profile 한 명 자동 사용 | 원장 직접 입력인지 직원 대리 입력인지 |
 | 그 밖의 미확정 Decision | DEC-02·09·10·15·31 등 | [PRD 9.3](./02-product-requirements-document.md) |
+| D-1 산정·연락 | 기본 정책 없음. 두 정책을 지원하고 수기 연락·준비 확인을 추기 | DEC-02 운영 정책, 생성·마감 시각, 당일예약 제외, 조기 수기 확인 제한, 문자 증빙, 생성된 업무의 정책/휴진 재산정 |

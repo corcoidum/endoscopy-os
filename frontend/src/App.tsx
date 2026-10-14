@@ -110,6 +110,7 @@ function Workbench({
   } | null>(null);
   const [drawer, setDrawer] = useState<DrawerState>(null);
   // 확인 업무 화면이 불러온 실제 예약. 달력 기간 밖 예약도 상세를 열 수 있게 한다.
+  const [d1Appointments, setD1Appointments] = useState<Appointment[]>([]);
   const [queueAppointments, setQueueAppointments] = useState<Appointment[]>([]);
   // Backend 예약의 변경·취소·No-show·오후 예외 확인 Dialog.
   const [scheduleAction, setScheduleAction] = useState<{
@@ -135,6 +136,8 @@ function Workbench({
   const canReadMedication = hasAnyPermission(user, ["medication.read"]);
   const canWriteMedication = hasAnyPermission(user, ["medication.write"]);
   const canDecideMedication = hasAnyPermission(user, ["medication.decision"]);
+  const canReadD1 = hasAnyPermission(user, ["d1.read"]);
+  const canWriteD1 = hasAnyPermission(user, ["d1.write"]);
   const canMarkPrepared = hasAnyPermission(user, ["procedure.write"]);
   const canWritePathology = hasAnyPermission(user, ["pathology.write"]);
   const visibleNavigation = useMemo(
@@ -647,6 +650,9 @@ function Workbench({
         <VerificationQueueView
           revision={scheduleRevision}
           canReadMedication={canReadMedication}
+          canReadD1={canReadD1}
+          onD1Loaded={setD1Appointments}
+          onOpenD1={(appointment) => openAppointmentDetail(appointment.id, "D-1 확인")}
           onLoaded={setQueueAppointments}
           onOpen={(appointment) => openAppointmentDetail(appointment.id)}
           onOpenMedication={(appointment) => openAppointmentDetail(appointment.id, "준비·약제")}
@@ -725,13 +731,15 @@ function Workbench({
   };
   const scheduleActionAppointment = scheduleAction
     ? (backendAppointments.find((item) => item.id === scheduleAction.appointmentId) ??
-      queueAppointments.find((item) => item.id === scheduleAction.appointmentId))
+      queueAppointments.find((item) => item.id === scheduleAction.appointmentId) ??
+      d1Appointments.find((item) => item.id === scheduleAction.appointmentId))
     : undefined;
 
   const drawerAppointment =
     drawer?.kind === "appointment"
       ? backendAppointments.find((appointment) => appointment.id === drawer.id) ??
         queueAppointments.find((appointment) => appointment.id === drawer.id) ??
+        d1Appointments.find((appointment) => appointment.id === drawer.id) ??
         appointments.find((appointment) => appointment.id === drawer.id)
       : undefined;
   const drawerPathology =
@@ -978,6 +986,11 @@ function Workbench({
                 }
               : undefined
           }
+          d1={drawerAppointment.backendManaged ? {
+            csrfToken, canRead: canReadD1, canWrite: canWriteD1, currentUserId: user.id,
+            revision: scheduleRevision,
+            onChanged: (message) => { setScheduleRevision((current) => current + 1); if (message) notify(message); },
+          } : undefined}
           preparation={
             drawerAppointment.backendManaged
               ? {

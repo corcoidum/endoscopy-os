@@ -28,6 +28,7 @@ export const NAVIGATION: Array<{
       "verification.pacs",
       "procedure.write",
       "medication.read",
+      "d1.read",
     ],
   },
   {

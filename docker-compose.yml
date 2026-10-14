@@ -8,6 +8,7 @@ x-service-logging: &service-logging
 
 x-backend-common-environment: &backend-common-environment
   APP_ENV: ${APP_ENV:-production}
+  D1_POLICY: ${D1_POLICY:-}
   TZ: ${TZ:-Asia/Seoul}
   DATABASE_HOST: postgres
   DATABASE_PORT: "5432"

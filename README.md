@@ -2,11 +2,12 @@
 
 원내 내부망에서 사용하는 내시경 예약·검사·조직검사 Follow-up 운영
 시스템입니다. EMR 또는 PACS를 대체하지 않으며, 현재 구현 범위는
-**Phase 4 · Sprint 4C(검사 준비 완료 Gate)**까지입니다. 환자 기능과
+**Phase 4 · Sprint 4C(검사 준비 완료 Gate) + Sprint 5A(D-1 수기 확인)**까지입니다. 환자 기능과
 예약 조회·등록·변경·취소·No-show·이력, 14:00 오후 예외 확인, 날짜별 일정 예외 관리,
 예약별 인적사항 1·2차 확인·정정·자동 무효화, 대장내시경 복용약 확인과 약별 의사
 중단·지속 결정, 이중확인·약제 확인 없이는 막히는 검사 준비 완료가 Frontend까지 실제 API에
-연결되어 있습니다. 장정결·D-1·결제·PACS 확인·
+연결되어 있습니다. D-1 연락·금식·장정결·약제·내원시간 확인도 예약 상세와 확인 업무의
+미완료 Risk Dashboard에서 실제 Backend에 기록합니다. 장정결제 Master·결제·PACS 확인·
 통계·조직검체는 이후 Sprint 범위라 아직 합성 Fixture나 저장하지 않는 Prototype으로
 동작합니다.
 
@@ -137,10 +138,39 @@ Test)을 통과해 종료했습니다.
   시간·수용량에는 영향을 주지 않습니다. 예약 변경 Dialog는 검사·수면(위·대장 각각 수면/비수면)·
   진료 구분·초음파를 가로 선택 버튼으로 다룹니다.
 
+### Sprint 5A D-1 수기 확인 연결
+
+- `D1_POLICY`를 명시한 경우에만 `CALENDAR_DAY`(달력상 전날) 또는
+  `PREVIOUS_OPERATION_DAY`(승인된 휴진과 기존 운영규칙의 직전 운영일)로 대상일을 계산합니다.
+  DEC-02의 운영 정책은 미확정입니다. 기본값은 없으며 미설정 시 운영 준비 오류를 표시하고
+  대상 생성·연락 기록을 차단합니다. 합성 E2E만 `CALENDAR_DAY`를 지정합니다.
+- 설정 이후 API로 예약을 생성·변경하면 같은 Transaction에서 D-1 업무를 생성합니다.
+  기존 예약은 Queue에서 미생성 대상도 표시하고, 상세의 `D-1 업무 생성`으로 생성합니다.
+  예약·검사일당 업무 한 건, 예약당 유효 업무 하나를 DB 제약으로 보장합니다.
+- 통화·문자 안내·연락 불가, 진행·변경·취소 요청, 금식·장정결(대장)·약제·내원시간,
+  담당자·연락 시도시각·저장자·서버 확인시각·재연락 예정시각·메모를 시도별로 추기합니다.
+  미완료 기록에는 활성 원무/관리자 담당자와 미래 재연락 시각이 필요합니다. 메모는 `pgcrypto`로
+  암호화합니다. 문자·전화는 직원의 수기 결과이며 외부 연락은 수행하지 않습니다.
+- Backend는 필수 확인 누락과 현재 복용약 확인 미완료를 `422 D1_CHECKLIST_INCOMPLETE`로
+  막습니다. D-1 약제 확인은 의사 결정·실제 중단 확인을 대체하지 않으며 준비 완료 Gate도
+  바꾸지 않습니다. D-1 상태 변경은 예약 상태·예약 `row_version`을 덮어쓰지 않습니다.
+- 일정 변경은 이전 D-1 일정 Revision을 이력 종료합니다. 같은 검사일로 변경·복귀하면 기존
+  업무를 재사용하면서 종료 이력과 이전 시도를 남깁니다. 환자 핵심정보·약제 변경 뒤 완료 기록은
+  보존하되 `재확인 필요`로 표시합니다. 취소·No-show는 Queue에서 제외하고 이력은 유지합니다.
+- 예약 상세 `D-1 확인` 탭과 확인 업무의 D-1 Risk Dashboard는 실제 API를 사용합니다.
+  대상일까지 도래한 미완료·연락 불가·약제/장정결 미확인·변경/취소 요청과 재연락 경과를 표시하고,
+  상세의 기존 예약 변경·취소 Workflow로 연결합니다. 선택 업무일 +42일의 미래 검사 한도와
+  과거 미완료를 조회하며, 재연락 경과를 먼저 정렬합니다.
+- 미결: DEC-02 운영 정책 선택, 대상 생성/마감 시각, 당일 예약 제외 여부, 대상일 전 수기 확인의
+  제한, 문자 확인 증빙 기준, 임상 안내 시간·용량·중단 규칙, 기존 업무의 정책 변경/휴진 재산정.
+  정기 생성 Job, 자동 연락·임상 판단, 전체 오늘/Risk Dashboard 통합은 구현하지 않았습니다.
+
+상세 구현·검증 경계는 [Sprint 5A 보고서](./docs/16-sprint-5a-d1-confirmation-report.md)를 참고하세요.
+
 아직 합성 Fixture나 저장하지 않는 Prototype으로 동작하는 화면:
 
 - 오늘 화면(Dashboard), 통계, 조직검체
-- 예약 상세의 장정결제·추가 검사·D-1 값과 결제 편집기(실제 예약에서는 막혀 있고 미연결
+- 예약 상세의 장정결제·lab·CLO 항목과 결제 편집기(실제 예약에서는 막혀 있고 미연결
   안내가 붙음)
 - PACS 수기확인은 아직 없어 실제 예약 화면에서 숨깁니다.
 
@@ -153,7 +183,10 @@ Test)을 통과해 종료했습니다.
 - `scripts/e2e.ps1`이 일회용 PostgreSQL과 실제 Backend·Browser로 예약 변경·이력·
   취소, 일정 예외 승인·취소, 두 직원의 1·2차 확인·정정·재확인·무효화, 복용약 확인·
   의사 결정·안내·실제 중단 확인·검사일 변경 재검토, 준비 완료 기록·취소와 확인 전 차단,
-  예약 등록 달력의 날짜별 가능 수 흐름을 확인합니다.
+  예약 등록 달력의 날짜별 가능 수, D-1 재연락·필수항목 누락 차단·완료·Risk 흐름을 확인합니다.
+
+2026-10-14 검증: Backend 140개(일반 검증에서 PostgreSQL 전용 14개 별도 건너뜀),
+PostgreSQL 전용 14개, Frontend 61개, 실제 Backend Browser E2E 9개 통과.
 
 상세 결과는 [Sprint 3B 2단계 보고서](./docs/11-sprint-3b-stage2-frontend-api-report.md),
 [Sprint 3B 종료 검증·Sprint 4A 보고서](./docs/12-sprint-4a-identity-verification-report.md),
@@ -172,7 +205,7 @@ Test)을 통과해 종료했습니다.
 | Sprint 3A | 예약 Backend Core(점유시간·운영시간·Capacity·충돌 차단·API), 세트60/90 | 완료 | [08](./docs/08-sprint-3a-implementation-report.md) |
 | Sprint 3B | 날짜별 Override, 14:00 오후 예외 승인, 예약 변경·취소·No-show·Revision, 일정·예약 Form 실제 API 전환, PostgreSQL 동시성 통합 Test | 완료 (2026-09-22 종료 검증) | [10](./docs/10-sprint-3b-stage1-backend-report.md), [11](./docs/11-sprint-3b-stage2-frontend-api-report.md), [12](./docs/12-sprint-4a-identity-verification-report.md) |
 | **Sprint 4** | 1차·2차 이중확인, PACS 수기확인, 장정결·약제·추가검사 | **진행 중** (4A 1·2차 이중확인, 4B 복용약 확인·의사 결정, 4C 준비 완료 Gate 완료 · PACS 수기확인·장정결·추가검사·약제 Master 예정) | [12](./docs/12-sprint-4a-identity-verification-report.md), [13](./docs/13-sprint-4b-medication-review-report.md), [15](./docs/15-sprint-4c-preparation-gate-report.md) |
-| Sprint 5 | 예약금(정책 Version·거래원장), 취소, No-show, D-1 연락 | 예정 | — |
+| Sprint 5 | 예약금(정책 Version·거래원장), 취소, No-show, D-1 연락 | 진행 중 (5A D-1 수기 확인 연결 · 예약금 예정) | [16](./docs/16-sprint-5a-d1-confirmation-report.md) |
 | Sprint 6 | 실제 검사 완료, Biopsy·CLO 검사대장, 병리 Follow-up·Overdue, Risk Dashboard, 통계 | 예정 | [09 병리 PDF Import 설계안](./docs/09-pathology-pdf-import-security-design.md) |
 | Sprint 7 | 영구 Audit Log, Backup·Restore·월간 Restore Test, Windows 운영 Script | 예정 | — |
 | 운영 Gate | 실제 서버 PC 반복 시험, 고정 IP·Hostname, 원내 PC HTTPS, 재부팅 자동기동, 디스크 암호화 | 예정 | [06](./docs/06-sprint-2-entry-gate.md) |
@@ -568,6 +601,10 @@ Local Python으로 Alembic을 직접 실행하려면 `DATABASE_URL` 또는
 | `GET` | `/api/appointments/{id}/preparation` | 준비 상태, Gate 항목별 통과 여부, 현재 준비 완료와 이력 |
 | `POST` | `/api/appointments/{id}/preparation/ready` | Gate를 다시 판정한 뒤 준비 완료 기록(`procedure.write`) |
 | `POST` | `/api/appointments/{id}/preparation/withdraw` | 사유를 남기고 준비 완료 취소(`procedure.write`) |
+| `GET` | `/api/d1/queue?work_date=YYYY-MM-DD` | D-1 대상·과거 미완료와 재연락/약제 Risk(`d1.read`) |
+| `GET` | `/api/appointments/{id}/d1` | 현재 D-1 상태·담당자 후보·전체 업무/연락 이력(`d1.read`) |
+| `POST` | `/api/appointments/{id}/d1/task` | 정책에 따라 기존 예약의 업무를 중복 없이 생성(`d1.write`) |
+| `POST` | `/api/appointments/{id}/d1/attempts` | 업무 버전·현재 정보 지문을 검증한 후 연락·준비 확인 추기(`d1.write`) |
 | `GET` | `/api/staff-profiles/physicians` | 활성 의사 Profile(`medication.read`) |
 | `GET`·`POST` | `/api/staff-profiles` | 직원·의사 명부 조회·등록(`identity.manage`) |
 | `PATCH` | `/api/staff-profiles/{id}/activation` | 명부 비활성화·다시 활성화 |
@@ -630,4 +667,5 @@ Session Cookie와 함께 `Origin`, `X-CSRF-Token`을 검증합니다.
 - [Sprint 4B 대장내시경 복용약 확인·의사 결정 보고서](./docs/13-sprint-4b-medication-review-report.md)
 - [macOS 개발 안내·현재 상태·다음 작업](./docs/14-macos-development-guide.md)
 - [Sprint 4C 검사 준비 완료 Gate 보고서](./docs/15-sprint-4c-preparation-gate-report.md)
+- [Sprint 5A D-1 수기 확인 보고서](./docs/16-sprint-5a-d1-confirmation-report.md)
 - [병리 PDF Import 보안 설계안 (Sprint 6 참고)](./docs/09-pathology-pdf-import-security-design.md)

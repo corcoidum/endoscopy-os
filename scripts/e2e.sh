@@ -21,6 +21,8 @@ require_backend_venv
   fail "frontend/node_modules에 @playwright/test가 없습니다. frontend에서 npm ci를 먼저 실행해 주세요."
 
 export APP_ENV="development"
+# 합성 QA 정책이며 DEC-02 운영 승인이 아니다.
+export D1_POLICY="CALENDAR_DAY"
 export DATABASE_URL="postgresql+psycopg://postgres:$DB_PASSWORD@127.0.0.1:$DB_PORT/clinic_e2e"
 export SESSION_SECRET="synthetic-e2e-session-secret-0123456789abcdef"
 export FIELD_ENCRYPTION_KEY="synthetic-e2e-field-key-0123456789abcdefgh"

@@ -93,7 +93,7 @@ export function AppointmentCard({
         </span>
       </span>
       <span className="appointment-card__status">
-        {/* 실제 예약은 연결된 약제·이중확인만 보여 준다. D-1·예약금은 아직 미연결이다. */}
+        {/* D-1은 예약 상세·확인 업무의 API Panel에서 조회한다. 예약금은 미연결이다. */}
         <AppStatusMark icon="medication" state={appointment.medication} label="약제" />
         {!appointment.backendManaged && (
           <AppStatusMark icon="phone" state={appointment.d1} label="D-1" />

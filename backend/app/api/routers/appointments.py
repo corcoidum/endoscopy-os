@@ -13,6 +13,7 @@ from app.api.appointment_presenters import (
     present_appointment_history,
 )
 from app.api.dependencies import Principal, require_permission, verify_csrf
+from app.core.config import Settings, get_settings
 from app.core.exceptions import ApiError
 from app.db.session import get_db
 from app.models import Appointment, MedicationReview, ScheduleAdditionalSlot
@@ -33,6 +34,7 @@ from app.schemas.appointment import (
 )
 from app.schemas.common import ErrorResponse
 from app.services import appointments as appointment_service
+from app.services import d1 as d1_service
 
 router = APIRouter(prefix="/appointments", tags=["appointments"])
 appointment_reader = require_permission("appointment.read")
@@ -203,6 +205,7 @@ def create_appointment(
     payload: AppointmentCreateRequest,
     principal: Principal = Depends(appointment_creator),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ) -> AppointmentResponse:
     try:
         appointment = appointment_service.create_appointment(
@@ -224,6 +227,8 @@ def create_appointment(
             additional_exams=payload.additional_exams,
             actor_user_id=principal.user.id,
         )
+        if settings.d1_policy:
+            d1_service.ensure_task(db, appointment.id, settings)
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -242,6 +247,7 @@ def change_appointment(
     payload: AppointmentChangeRequest,
     principal: Principal = Depends(appointment_updater),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ) -> AppointmentResponse:
     try:
         appointment = appointment_service.change_appointment(
@@ -257,6 +263,8 @@ def change_appointment(
             procedure_set=payload.procedure_set,
             additional_exams=payload.additional_exams,
         )
+        if settings.d1_policy:
+            d1_service.ensure_task(db, appointment.id, settings)
         db.commit()
     except IntegrityError as exc:
         db.rollback()

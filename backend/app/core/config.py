@@ -35,6 +35,13 @@ class Settings(BaseSettings):
     field_encryption_key: SecretStr | None = None
     api_prefix: str = "/api"
     enable_api_docs: bool = False
+    # DEC-02 미확정. 미설정 시 대상일을 추측하지 않는다.
+    d1_policy: Literal["CALENDAR_DAY", "PREVIOUS_OPERATION_DAY"] | None = None
+
+    @field_validator("d1_policy", mode="before")
+    @classmethod
+    def empty_d1_policy(cls, value: str | None) -> str | None:
+        return value or None
 
     session_cookie_name: str = "__Host-clinic_session"
     session_cookie_secure: bool = True

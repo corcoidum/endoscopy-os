@@ -224,7 +224,7 @@ export function mapAppointmentResponse(item: AppointmentResponse): Appointment {
     exceptionReason: item.exception_reason ?? undefined,
     memo:
       item.exception_memo ??
-      "일정·예약 핵심정보, 인적사항 이중확인, 복용약 확인은 Backend에 연결됨. 장정결·D-1·수납은 정적 Prototype 영역입니다.",
+      "일정·예약 핵심정보, 인적사항 이중확인, 복용약 확인은 Backend에 연결됨. D-1은 별도 확인 탭에서 조회합니다. 장정결제·수납은 정적 Prototype 영역입니다.",
     backendManaged: true,
     rowVersion: item.row_version,
     verificationState: item.verification_state,

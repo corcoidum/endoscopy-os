@@ -29,6 +29,7 @@ from app.schemas.appointment import (
     ProcedureCode,
     ProcedureSet,
 )
+from app.services.d1_core import end_tasks
 from app.services.preparation_core import invalidate_appointment_preparation
 from app.services.verification_core import (
     APPOINTMENT_CORE_FIELDS,
@@ -1060,6 +1061,7 @@ def change_appointment(
         before_core, core_snapshot(appointment), APPOINTMENT_CORE_FIELDS
     )
     if changed_core:
+        end_tasks(db, appointment.id, "APPOINTMENT_CHANGED", actor_user_id, now)
         # 확인한 정보와 달라졌으므로 1·2차 확인과 준비 완료를 지우지 않고 무효로 돌린다.
         core_reason = f"예약 핵심정보 변경({', '.join(changed_core)}): {reason.strip()}"
         invalidate_appointment_verifications(
@@ -1103,6 +1105,7 @@ def _release_slot(
     lock_schedule_date(db, appointment.service_date)
     before = appointment_snapshot(appointment)
     appointment.workflow_state = workflow_state
+    end_tasks(db, appointment.id, workflow_state, actor_user_id, now)
     appointment.occupies_slot = False
     appointment.updated_by_user_id = actor_user_id
     appointment.row_version += 1

@@ -11,6 +11,7 @@ import subprocess
 import sys
 import threading
 from collections.abc import Generator, Iterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -630,3 +631,64 @@ def test_upgrade_grants_medication_permissions_to_existing_roles(
         for role in ("ADMIN", "ENDOSCOPY_STAFF", "FRONT_DESK")
         for permission in ("medication.decision", "medication.read", "medication.write")
     }
+
+
+def test_d1_concurrent_attempts_and_encrypted_memo(postgres_app: FastAPI, postgres_session_factory: sessionmaker[Session]) -> None:
+    """실제 행 잠금으로 중복 기록을 막고 pgcrypto 암호문·재조회·시각을 확인한다."""
+    postgres_app.state.settings.d1_policy = "CALENDAR_DAY"
+    with (
+        TestClient(postgres_app, base_url="https://testserver", client=LOCAL_CLIENT) as first,
+        TestClient(postgres_app, base_url="https://testserver", client=LOCAL_CLIENT) as second,
+    ):
+        first_csrf, second_csrf = _login(first), _login(second)
+        patient_id = _create_patient(first, first_csrf)
+        booking = first.post("/api/appointments", headers=_headers(first_csrf), json=_booking(patient_id, "09:00", UPPER))
+        assert booking.status_code == 201, booking.text
+        path = f"/api/appointments/{booking.json()['id']}/d1"
+        # 둘 다 생성해도 유효한 업무는 하나만 남는다.
+        assert _race(
+            lambda: first.post(f"{path}/task", headers=_headers(first_csrf)),
+            lambda: second.post(f"{path}/task", headers=_headers(second_csrf)),
+        ) == (200, 200)
+        task = first.get(path).json()["current"]
+        user_id = first.get("/api/auth/me").json()["user"]["id"]
+        attempt_at = datetime.now(UTC) - timedelta(minutes=1)
+        recall_at = datetime.now(UTC) + timedelta(hours=1)
+        payload = {
+            "task_id": task["id"], "version": task["version"], "expected_fingerprint": task["write_fingerprint"],
+            "contact": "UNREACHABLE", "intent": "UNKNOWN", "state": "RECONTACT_REQUIRED",
+            "assignee_user_id": user_id, "attempted_at": attempt_at.isoformat(),
+            "recall_at": recall_at.isoformat(), "memo": "Synthetic D1 encrypted memo",
+        }
+        results = _race(
+            lambda: first.post(f"{path}/attempts", headers=_headers(first_csrf), json=payload),
+            lambda: second.post(f"{path}/attempts", headers=_headers(second_csrf), json=payload),
+        )
+        assert sorted(results) == [200, 409]
+        stored = second.get(path).json()
+        assert stored["state"] == "RECONTACT_REQUIRED"
+        record = stored["current"]["attempts"][0]
+        assert record["memo"] == payload["memo"]
+        assert datetime.fromisoformat(record["attempted_at"]) == attempt_at
+        assert datetime.fromisoformat(record["recall_at"]) == recall_at
+        assert stored["appointment"]["workflow_state"] == "BOOKED"
+        assert stored["appointment"]["row_version"] == booking.json()["row_version"]
+    with postgres_session_factory() as db:
+        ciphertext = db.scalar(text("SELECT memo_ciphertext FROM d1_attempts"))
+        assert b"Synthetic D1 encrypted memo" not in bytes(ciphertext)
+        assert db.scalar(text("SELECT count(*) FROM d1_tasks WHERE ended_at IS NULL")) == 1
+        assert db.scalar(text("SELECT count(*) FROM d1_attempts")) == 1
+
+
+def test_upgrade_grants_d1_permissions_to_existing_roles(postgres_session_factory: sessionmaker[Session]) -> None:
+    query = text("SELECT r.code AS role, p.code AS permission FROM iam.role_permissions rp JOIN iam.roles r ON r.id = rp.role_id JOIN iam.permissions p ON p.id = rp.permission_id WHERE p.code IN ('d1.read','d1.write')")
+    _alembic("downgrade", "20261002_0011")
+    with postgres_session_factory() as db:
+        assert db.execute(query).all() == []
+    _alembic("upgrade", "head")
+    with postgres_session_factory() as db:
+        assert {(row.role, row.permission) for row in db.execute(query)} == {
+            ("ADMIN", "d1.read"), ("ADMIN", "d1.write"),
+            ("FRONT_DESK", "d1.read"), ("FRONT_DESK", "d1.write"),
+            ("ENDOSCOPY_STAFF", "d1.read"),
+        }

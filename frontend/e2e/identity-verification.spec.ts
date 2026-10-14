@@ -46,7 +46,8 @@ test("두 직원의 1·2차 확인 → 새로고침 → 정정 → 재확인 →
   const priority = page.getByRole("complementary", { name: "오늘 우선 처리" });
   const priorityCard = priority.getByRole("button", { name: /^이중확인/ });
   await expect(priorityCard).toBeVisible();
-  await expect(priority).toContainText("아직 실제 기록과 연결하지 않아");
+  await expect(priority).toContainText("예약금은 아직 연결하지 않았습니다");
+  await expect(priority).toContainText("D-1 연락·준비 확인은 모든 확인 업무의 Risk Dashboard");
   await expect(priority).not.toContainText("약제확인");
   await expect(priority).not.toContainText("D-1 재연락");
   await priorityCard.click();

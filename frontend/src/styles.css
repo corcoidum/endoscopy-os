@@ -6122,3 +6122,16 @@ fieldset.medication-decision:disabled {
   background: var(--indigo-soft);
   color: var(--indigo);
 }
+/* D-1은 기존 확인 Panel의 밀도와 입력 스타일을 유지한다. */
+.d1-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.d1-form { background: var(--surface-soft); border-color: var(--border); }
+.d1-form .field-note { color: var(--muted); }
+.d1-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.d1-form label { display: flex; flex-direction: column; gap: 6px; }
+.d1-form select, .d1-form input:not([type="checkbox"]), .d1-form textarea { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: white; color: inherit; font: inherit; }
+.d1-checks { display: flex; flex-wrap: wrap; gap: 16px; padding: 12px 0; }
+.d1-checks label { flex-direction: row; align-items: center; }
+.d1-risk-list .data-table__row { display: grid; grid-template-columns: 1fr 1.6fr 1.6fr 1.3fr .6fr; gap: 12px; width: 100%; min-height: 80px; height: auto; padding: 14px 16px; align-items: start; text-align: left; }
+.d1-risk-list .data-table__row span, .d1-risk-list .data-table__row small { white-space: normal; overflow: visible; }
+.d1-risk-list small { display: block; }
+@media (max-width: 800px) { .d1-form-grid, .d1-risk-list .data-table__row { grid-template-columns: 1fr; } }

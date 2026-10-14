@@ -1,3 +1,4 @@
+import { AppointmentD1Panel, type D1Access } from "./AppointmentD1Panel";
 import { useEffect, useRef, useState } from "react";
 import {
   formatAgeSex,
@@ -60,6 +61,7 @@ export function AppointmentDetailDialog({
   verification,
   medication,
   preparation,
+  d1,
   initialTab,
 }: {
   appointment: Appointment;
@@ -74,6 +76,7 @@ export function AppointmentDetailDialog({
   verification?: VerificationAccess;
   medication?: MedicationAccess;
   preparation?: PreparationAccess;
+  d1?: D1Access;
   initialTab?: string;
 }) {
   const [tab, setTab] = useState(initialTab ?? "업무 요약");
@@ -90,6 +93,7 @@ export function AppointmentDetailDialog({
     "업무 요약",
     "환자·검사",
     "준비·약제",
+    "D-1 확인",
     "결제",
     "이력·결과",
   ];
@@ -221,7 +225,7 @@ export function AppointmentDetailDialog({
                   )}
                   <p className="unconnected-note">
                     <Icon name="info" />
-                    D-1 연락·장정결·예약금·검진 항목은 아직 실제 기록과 연결하지 않아 표시하지
+                    장정결제 Master·예약금·검진 항목은 아직 실제 기록과 연결하지 않아 표시하지
                     않습니다.
                   </p>
                 </>
@@ -298,6 +302,8 @@ export function AppointmentDetailDialog({
             </div>
           )}
 
+          {tab === "D-1 확인" && appointment.backendManaged && d1 && <AppointmentD1Panel key={appointment.id} appointmentId={appointment.id} access={d1} />}
+
           {tab === "환자·검사" && (
             <section className="appointment-detail-section">
               <span className="eyebrow">환자·검사</span>
@@ -347,7 +353,7 @@ export function AppointmentDetailDialog({
               </dl>
               <p className="unconnected-note">
                 <Icon name="info" />
-                장정결제·lab·CLO·D-1 안내는 아직 실제 기록과 연결하지 않아 표시하지 않습니다.
+                D-1 연락·준비 확인은 D-1 확인 탭에서 기록합니다. 장정결제·lab·CLO 항목은 아직 연결하지 않았습니다.
               </p>
             </section>
           )}

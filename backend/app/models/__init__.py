@@ -27,6 +27,7 @@ from app.models.medication import (
 )
 from app.models.patient import Patient, PatientHistoryEvent
 from app.models.preparation import AppointmentPreparation
+from app.models.procedure_execution import ProcedureExecution
 from app.models.verification import PatientVerification
 
 __all__ = [
@@ -45,6 +46,7 @@ __all__ = [
     "PatientHistoryEvent",
     "PatientVerification",
     "Permission",
+    "ProcedureExecution",
     "Role",
     "RolePermission",
     "ScheduleAdditionalSlot",

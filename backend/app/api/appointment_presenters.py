@@ -57,6 +57,7 @@ def present_appointment(appointment: Appointment) -> AppointmentResponse:
         same_day_escort_confirmed=appointment.same_day_escort_confirmed,
         same_day_confirmed_at=appointment.same_day_confirmed_at,
         workflow_state=appointment.workflow_state,
+        execution_status=appointment.execution_status,
         exception_status=exception_status(appointment),
         exception_reason=appointment.exception_reason,
         exception_memo=appointment.exception_memo,

@@ -31,6 +31,7 @@ from app.schemas.appointment import (
 )
 from app.services.d1_core import end_tasks
 from app.services.preparation_core import invalidate_appointment_preparation
+from app.services.procedure_executions import has_execution
 from app.services.verification_core import (
     APPOINTMENT_CORE_FIELDS,
     changed_core_labels,
@@ -880,7 +881,11 @@ def _get_appointment_for_update(db: Session, appointment_id: UUID) -> Appointmen
     return appointment
 
 
-def _ensure_active_version(appointment: Appointment, row_version: int) -> None:
+def _ensure_active_version(db: Session, appointment: Appointment, row_version: int) -> None:
+    # 검사 기록과 예약 변경은 동일한 예약 행 잠금으로 직렬화한다.
+    if has_execution(db, appointment.id):
+        raise ApiError(status_code=409, code="APPOINTMENT_HAS_EXECUTION",
+                       message="실제 검사 결과가 기록된 예약은 변경하거나 취소할 수 없습니다.")
     if appointment.workflow_state != ACTIVE_WORKFLOW_STATE:
         raise ApiError(
             status_code=409,
@@ -941,7 +946,7 @@ def change_appointment(
     """같은 Appointment의 Revision으로 일정을 변경한다(DEC-16)."""
 
     appointment = _get_appointment_for_update(db, appointment_id)
-    _ensure_active_version(appointment, row_version)
+    _ensure_active_version(db, appointment, row_version)
 
     old_start = to_seoul(appointment.scheduled_start_at)
     old_end = to_seoul(appointment.scheduled_end_at)
@@ -1093,7 +1098,7 @@ def _release_slot(
     now: datetime | None = None,
 ) -> Appointment:
     appointment = _get_appointment_for_update(db, appointment_id)
-    _ensure_active_version(appointment, row_version)
+    _ensure_active_version(db, appointment, row_version)
     if workflow_state == "NO_SHOW":
         now = now or datetime.now(UTC)
         if to_seoul(appointment.scheduled_start_at) > now:
@@ -1170,7 +1175,7 @@ def confirm_afternoon_exception(
     now: datetime | None = None,
 ) -> Appointment:
     appointment = _get_appointment_for_update(db, appointment_id)
-    _ensure_active_version(appointment, row_version)
+    _ensure_active_version(db, appointment, row_version)
     if appointment.booking_bucket != "AFTERNOON_EXCEPTION":
         raise ApiError(
             status_code=409,

@@ -7,6 +7,7 @@ from app.api.routers import (
     medications,
     patients,
     preparations,
+    procedure_executions,
     schedule,
     staff_profiles,
     users,
@@ -23,4 +24,5 @@ api_router.include_router(schedule.router)
 api_router.include_router(verifications.router)
 api_router.include_router(medications.router)
 api_router.include_router(preparations.router)
+api_router.include_router(procedure_executions.router)
 api_router.include_router(staff_profiles.router)

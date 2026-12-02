@@ -170,6 +170,7 @@ class AppointmentResponse(BaseModel):
     same_day_escort_confirmed: bool
     same_day_confirmed_at: datetime | None
     workflow_state: WorkflowState
+    execution_status: Literal["COMPLETED", "PARTIAL", "ABORTED"] | None = None
     exception_status: ExceptionStatus
     exception_reason: str | None
     exception_memo: str | None

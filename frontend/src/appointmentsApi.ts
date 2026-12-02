@@ -52,6 +52,7 @@ export type AppointmentResponse = {
   same_day_escort_confirmed: boolean;
   same_day_confirmed_at: string | null;
   workflow_state: "BOOKED" | "CANCELLED" | "NO_SHOW";
+  execution_status?: import("./procedureExecutionsApi").ExecutionStatus | null;
   exception_status: "NOT_APPLICABLE" | "PENDING" | "CONFIRMED";
   exception_reason: string | null;
   exception_memo: string | null;
@@ -227,6 +228,7 @@ export function mapAppointmentResponse(item: AppointmentResponse): Appointment {
       "일정·예약 핵심정보, 인적사항 이중확인, 복용약 확인은 Backend에 연결됨. D-1은 별도 확인 탭에서 조회합니다. 장정결제·수납은 정적 Prototype 영역입니다.",
     backendManaged: true,
     rowVersion: item.row_version,
+    executionStatus: item.execution_status ?? undefined,
     verificationState: item.verification_state,
     medicationState: item.medication_state,
     preparationState: item.preparation_state,

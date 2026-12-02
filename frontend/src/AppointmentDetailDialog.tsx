@@ -1,3 +1,5 @@
+import { executionStatusLabels } from "./procedureExecutionsApi";
+import { AppointmentExecutionPanel } from "./AppointmentExecutionPanel";
 import { AppointmentD1Panel, type D1Access } from "./AppointmentD1Panel";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -79,6 +81,8 @@ export function AppointmentDetailDialog({
   d1?: D1Access;
   initialTab?: string;
 }) {
+  const [recordedHere, setRecordedHere] = useState(false);
+  const hasExecution = recordedHere || Boolean(appointment.executionStatus);
   const [tab, setTab] = useState(initialTab ?? "업무 요약");
   const [correctingVerification, setCorrectingVerification] = useState(false);
   const [correctionReason, setCorrectionReason] = useState("");
@@ -316,6 +320,9 @@ export function AppointmentDetailDialog({
                 <div><dt>검사 예정</dt><dd>{appointment.date} {appointment.start} · {appointment.duration}분</dd></div>
                 <div><dt>검사 종류</dt><dd>{procedureLabel(appointment)}</dd></div>
                 <div><dt>현재 상태</dt><dd>{appointment.status}</dd></div>
+                {appointment.executionStatus && (
+                  <div><dt>실제 검사 결과</dt><dd>{executionStatusLabels[appointment.executionStatus]}</dd></div>
+                )}
                 <div><dt>오후 예외</dt><dd>{appointment.afternoonException ? appointment.exceptionReason ?? "승인 사유 확인" : "해당 없음"}</dd></div>
                 <div><dt>당일 추가</dt><dd>{appointment.sameDay ? `${appointment.sameDayExtension ? "연장슬롯 · " : ""}${appointment.sameDayReason ?? "사유 확인"}` : "해당 없음"}</dd></div>
               </dl>
@@ -405,12 +412,28 @@ export function AppointmentDetailDialog({
           )}
 
           {tab === "이력·결과" && appointment.backendManaged && (
-            <section className="appointment-detail-section">
-              <AppointmentHistoryPanel
+            <>
+              <AppointmentExecutionPanel
+                key={appointment.id}
                 appointmentId={appointment.id}
-                revision={appointment.rowVersion}
+                rowVersion={appointment.rowVersion}
+                active={!hasExecution}
+                plannedUpper={appointment.procedure !== "대장"}
+                plannedColon={appointment.procedure !== "위"}
+                canWrite={preparation?.canWrite ?? false}
+                csrfToken={preparation?.csrfToken ?? null}
+                onRecorded={() => {
+                  setRecordedHere(true);
+                  preparation?.onChanged("실제 검사 결과를 저장했습니다.");
+                }}
               />
-            </section>
+              <section className="appointment-detail-section">
+                <AppointmentHistoryPanel
+                  appointmentId={appointment.id}
+                  revision={appointment.rowVersion}
+                />
+              </section>
+            </>
           )}
 
           {tab === "이력·결과" && !appointment.backendManaged && (
@@ -464,13 +487,13 @@ export function AppointmentDetailDialog({
           <button className="secondary-button" onClick={onClose}>
             닫기
           </button>
-          {canEdit || backendActions?.canChange ? (
+          {!hasExecution && (canEdit || backendActions?.canChange) ? (
             <button className="secondary-button" onClick={onEdit}>
               <Icon name="edit" />
               예약 변경
             </button>
           ) : null}
-          {backendActions?.canConfirmException && appointment.exceptionPending ? (
+          {!hasExecution && backendActions?.canConfirmException && appointment.exceptionPending ? (
             <button
               className="primary-button"
               onClick={() => backendActions.onAction("confirm-exception")}
@@ -479,7 +502,7 @@ export function AppointmentDetailDialog({
               오후 예외 확인
             </button>
           ) : null}
-          {backendActions?.canRecordNoShow ? (
+          {!hasExecution && backendActions?.canRecordNoShow ? (
             <button
               className="secondary-button"
               disabled={!appointmentHasStarted(appointment)}
@@ -493,7 +516,7 @@ export function AppointmentDetailDialog({
               No-show
             </button>
           ) : null}
-          {backendActions?.canCancel ? (
+          {!hasExecution && backendActions?.canCancel ? (
             <button
               className="danger-button"
               onClick={() => backendActions.onAction("cancel")}

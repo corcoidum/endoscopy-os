@@ -44,6 +44,7 @@ $e2eEnv = @{
     E2E_ADMIN_ID               = "e2e.admin"
     E2E_ADMIN_INITIAL_PASSWORD = "Synthetic-E2E-Initial-42!"
     E2E_ADMIN_PASSWORD         = "Synthetic-E2E-Changed-42!"
+    E2E_EXECUTION_DATE         = ""
 }
 $previousEnv = @{}
 foreach ($name in $e2eEnv.Keys) {
@@ -80,6 +81,12 @@ try {
         $env:BOOTSTRAP_ADMIN_PASSWORD = $e2eEnv.E2E_ADMIN_INITIAL_PASSWORD
         & $python -m app.cli.seed_identity
         if ($LASTEXITCODE -ne 0) { throw "합성 관리자 Seed가 실패했습니다." }
+        $env:E2E_EXECUTION_DATE = & $python -c 'from datetime import timedelta; from app.core.clock import today_in_seoul; d=today_in_seoul(); print(d-timedelta(days=d.weekday()+7))'
+        if ($LASTEXITCODE -ne 0) { throw "검사 결과 합성 날짜 산정이 실패했습니다." }
+        & $python -m app.cli.seed_patients
+        if ($LASTEXITCODE -ne 0) { throw "합성 환자 Seed가 실패했습니다." }
+        & $python -m app.cli.seed_appointments --start-date "$env:E2E_EXECUTION_DATE" --end-date "$env:E2E_EXECUTION_DATE"
+        if ($LASTEXITCODE -ne 0) { throw "합성 과거 예약 Seed가 실패했습니다." }
     }
     finally {
         Remove-Item Env:BOOTSTRAP_ADMIN_LOGIN_ID, Env:BOOTSTRAP_ADMIN_DISPLAY_NAME, Env:BOOTSTRAP_ADMIN_PASSWORD -ErrorAction SilentlyContinue

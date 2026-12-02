@@ -19,12 +19,20 @@ from sqlalchemy import (
     Time,
     UniqueConstraint,
     func,
+    select,
     text,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import (
+    Mapped,
+    column_property,
+    declared_attr,
+    mapped_column,
+    relationship,
+)
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 from app.models.iam import IAM_SCHEMA
+from app.models.procedure_execution import ProcedureExecution
 
 if TYPE_CHECKING:
     # Relationship 대상은 SQLAlchemy Registry가 Runtime에 해석한다.
@@ -226,6 +234,16 @@ class ScheduleAdditionalSlot(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 class Appointment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "appointments"
+
+    @declared_attr
+    def execution_status(cls) -> Mapped[str | None]:
+        return column_property(
+            select(ProcedureExecution.status)
+            .where(ProcedureExecution.appointment_id == cls.id)
+            .correlate_except(ProcedureExecution)
+            .scalar_subquery()
+        )
+
     __table_args__ = (
         CheckConstraint(
             "booking_bucket IN "

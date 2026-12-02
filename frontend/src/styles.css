@@ -6135,3 +6135,29 @@ fieldset.medication-decision:disabled {
 .d1-risk-list .data-table__row span, .d1-risk-list .data-table__row small { white-space: normal; overflow: visible; }
 .d1-risk-list small { display: block; }
 @media (max-width: 800px) { .d1-form-grid, .d1-risk-list .data-table__row { grid-template-columns: 1fr; } }
+
+.appointment-execution-fields {
+  display: grid;
+  width: 100%;
+  min-inline-size: 0;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.appointment-execution-fields > label {
+  display: grid;
+  gap: 6px;
+}
+
+@media (min-width: 760px) {
+  .appointment-execution-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 28px;
+  }
+
+  .appointment-execution-summary > .appointment-execution-note {
+    grid-column: 1 / -1;
+  }
+}

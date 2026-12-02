@@ -692,3 +692,49 @@ def test_upgrade_grants_d1_permissions_to_existing_roles(postgres_session_factor
             ("FRONT_DESK", "d1.read"), ("FRONT_DESK", "d1.write"),
             ("ENDOSCOPY_STAFF", "d1.read"),
         }
+
+
+def test_procedure_execution_is_unique_and_encrypts_notes(
+    postgres_app: FastAPI, postgres_session_factory: sessionmaker[Session]
+) -> None:
+    from app.cli.seed_appointments import seed_synthetic_appointments
+    from app.cli.seed_patients import seed_synthetic_patients
+    from app.core.clock import today_in_seoul
+    from app.models import Appointment
+
+    today = today_in_seoul()
+    day = today - timedelta(days=today.weekday() + 7)
+    with postgres_session_factory() as db:
+        seed_synthetic_patients(db, postgres_app.state.settings)
+        assert seed_synthetic_appointments(db, start_date=day, end_date=day).created == 3
+        booking = next(a for a in db.scalars(select(Appointment)).all() if len(a.procedures) == 2)
+        path = f"/api/appointments/{booking.id}/execution"
+        payload = {
+            "row_version": booking.row_version,
+            "started_at": f"{day}T10:32:00+09:00",
+            "ended_at": f"{day}T10:40:00+09:00",
+            "upper_outcome": "COMPLETED", "colon_outcome": "ABORTED",
+            "interruption_reason": "Synthetic stop reason",
+            "memo": "Synthetic execution memo",
+        }
+        db.commit()
+    with (
+        TestClient(postgres_app, base_url="https://testserver", client=LOCAL_CLIENT) as first,
+        TestClient(postgres_app, base_url="https://testserver", client=LOCAL_CLIENT) as second,
+    ):
+        first_csrf, second_csrf = _login(first), _login(second)
+        assert sorted(_race(
+            lambda: first.post(path, headers=_headers(first_csrf), json=payload),
+            lambda: second.post(path, headers=_headers(second_csrf), json=payload),
+        )) == [201, 409]
+        result = first.get(path).json()
+        assert result["status"] == "PARTIAL"
+        assert result["memo"] == payload["memo"]
+        assert result["interruption_reason"] == payload["interruption_reason"]
+    with postgres_session_factory() as db:
+        row = db.execute(text(
+            "SELECT memo_ciphertext, interruption_reason_ciphertext "
+            "FROM procedure_executions"
+        )).one()
+        assert b"Synthetic execution memo" not in bytes(row.memo_ciphertext)
+        assert b"Synthetic stop reason" not in bytes(row.interruption_reason_ciphertext)

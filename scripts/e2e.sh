@@ -61,6 +61,14 @@ echo "[2/4] Migration과 합성 관리자 Seed를 적용합니다."
     BOOTSTRAP_ADMIN_PASSWORD="$E2E_ADMIN_INITIAL_PASSWORD" \
     "$PYTHON" -m app.cli.seed_identity
 )
+# 지난주 월요일 합성 예약: 실제시각의 미래 입력 차단을 그대로 둔 채 PRO-003을 확인한다.
+E2E_EXECUTION_DATE=$(cd "$BACKEND" && "$PYTHON" -c 'from datetime import timedelta; from app.core.clock import today_in_seoul; d=today_in_seoul(); print(d-timedelta(days=d.weekday()+7))')
+export E2E_EXECUTION_DATE
+(
+  cd "$BACKEND"
+  "$PYTHON" -m app.cli.seed_patients
+  "$PYTHON" -m app.cli.seed_appointments --start-date "$E2E_EXECUTION_DATE" --end-date "$E2E_EXECUTION_DATE"
+)
 
 echo "[3/4] Backend를 http://127.0.0.1:$API_PORT 에서 시작합니다."
 (cd "$BACKEND" && exec "$VENV_BIN/uvicorn$EXE" app.main:app \

@@ -1,5 +1,6 @@
 export type Sex = "남" | "여";
 import type { MedicationState } from "./medicationsApi";
+import type { ExecutionStatus } from "./procedureExecutionsApi";
 import type { PreparationState } from "./preparationsApi";
 import type { VerificationState } from "./verificationsApi";
 
@@ -74,6 +75,7 @@ export interface Appointment {
   backendManaged?: boolean;
   /** Backend 예약의 동시 수정 검사값. 변경·취소 요청에 그대로 돌려보낸다. */
   rowVersion?: number;
+  executionStatus?: ExecutionStatus;
   /** 14:00 오후 예외가 아직 다른 직원의 확인을 기다리는지. */
   exceptionPending?: boolean;
   /** Backend 예약의 인적사항 1·2차 확인 상태. */

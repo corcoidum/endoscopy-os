@@ -227,6 +227,11 @@ scripts/verify.sh
 
 - `scripts/pg-test.sh`: 일회용 PostgreSQL Container에서만 PostgreSQL 전용 Test 실행
 - `scripts/e2e.sh`: 일회용 Database·실제 Backend·Chrome으로 Browser E2E 실행
+
+GitHub Actions의 **Verify Endoscopy OS**는 `main` 대상 PR과 `main` 업데이트에서 위
+세 검증을 실행합니다. PR의 **Checks** 탭에서 결과를 확인할 수 있습니다.
+PostgreSQL과 브라우저 테스트는 매번 별도의 일회용 DB와 합성 데이터만 사용합니다.
+운영 비밀값·DB·배포에는 연결하지 않습니다.
 - `scripts/dev.sh`: `.env` 없이 합성 데이터 미리보기 실행(http://127.0.0.1:5176)
 
 같은 Script는 Windows Git Bash에서도 동작합니다.

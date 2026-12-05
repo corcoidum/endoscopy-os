@@ -215,6 +215,9 @@ PostgreSQL 전용 14개, Frontend 61개, 실제 Backend Browser E2E 9개 통과.
 
 ## 오랜만에 다시 시작할 때
 
+Codex에서 다시 시작할 때는 [진행 현황과 다음 작업](./docs/17-project-resume-and-next-step.md)을 먼저
+확인합니다. 현재 우선순위는 PRO-003의 '부분 완료' 브라우저 검사 재현입니다.
+
 ### macOS(맥북)에서 작업할 때
 
 Windows 전용 `.ps1`·`.cmd` 대신 같은 동작의 `scripts/*.sh`를 씁니다. 처음 준비, 자주 쓰는

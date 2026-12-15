@@ -98,6 +98,7 @@ function Workbench({
   const [appointments, setAppointments] =
     useState<Appointment[]>(initialAppointments);
   const [backendAppointments, setBackendAppointments] = useState<Appointment[]>([]);
+  const appointmentRangeKey = useRef("");
   const [scheduleLoading, setScheduleLoading] = useState(true);
   const [scheduleError, setScheduleError] = useState("");
   const [scheduleRevision, setScheduleRevision] = useState(0);
@@ -179,7 +180,12 @@ function Workbench({
     let cancelled = false;
     setScheduleLoading(true);
     setScheduleError("");
-    setBackendAppointments([]);
+    // 같은 기간을 다시 받을 때는 기존 목록을 둔다. 비우면 열린 상세가 닫혔다 첫 탭으로 다시 열린다.
+    const rangeKey = `${activeView}:${calendarDate}`;
+    if (appointmentRangeKey.current !== rangeKey) {
+      appointmentRangeKey.current = rangeKey;
+      setBackendAppointments([]);
+    }
     void Promise.all(calendarQueries(activeView, calendarDate).map(
       ({ startDate, endDate }) => appointmentsApi.list(startDate, endDate),
     ))

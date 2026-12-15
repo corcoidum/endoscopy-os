@@ -206,7 +206,7 @@ PostgreSQL 전용 14개, Frontend 61개, 실제 Backend Browser E2E 9개 통과.
 | Sprint 3B | 날짜별 Override, 14:00 오후 예외 승인, 예약 변경·취소·No-show·Revision, 일정·예약 Form 실제 API 전환, PostgreSQL 동시성 통합 Test | 완료 (2026-09-22 종료 검증) | [10](./docs/10-sprint-3b-stage1-backend-report.md), [11](./docs/11-sprint-3b-stage2-frontend-api-report.md), [12](./docs/12-sprint-4a-identity-verification-report.md) |
 | **Sprint 4** | 1차·2차 이중확인, PACS 수기확인, 장정결·약제·추가검사 | **진행 중** (4A 1·2차 이중확인, 4B 복용약 확인·의사 결정, 4C 준비 완료 Gate 완료 · PACS 수기확인·장정결·추가검사·약제 Master 예정) | [12](./docs/12-sprint-4a-identity-verification-report.md), [13](./docs/13-sprint-4b-medication-review-report.md), [15](./docs/15-sprint-4c-preparation-gate-report.md) |
 | Sprint 5 | 예약금(정책 Version·거래원장), 취소, No-show, D-1 연락 | 진행 중 (5A D-1 수기 확인 연결 · 예약금 예정) | [16](./docs/16-sprint-5a-d1-confirmation-report.md) |
-| Sprint 6 | 실제 검사 완료, Biopsy·CLO 검사대장, 병리 Follow-up·Overdue, Risk Dashboard, 통계 | 예정 | [09 병리 PDF Import 설계안](./docs/09-pathology-pdf-import-security-design.md) |
+| Sprint 6 | 실제 검사 시행 결과(6A). Biopsy·CLO 검사대장, 병리 Follow-up·Overdue, 검체 Risk Dashboard·통계는 **CoriOps Nexus로 이관**(DEC-34) | 6A 완료 · 나머지 이관 | [17](./docs/17-sprint-6a-procedure-execution.md), [DEC-34](./docs/02-product-requirements-document.md#92-2026-07-30-승인된-핵심-decision) |
 | Sprint 7 | 영구 Audit Log, Backup·Restore·월간 Restore Test, Windows 운영 Script | 예정 | — |
 | 운영 Gate | 실제 서버 PC 반복 시험, 고정 IP·Hostname, 원내 PC HTTPS, 재부팅 자동기동, 디스크 암호화 | 예정 | [06](./docs/06-sprint-2-entry-gate.md) |
 

@@ -1,14 +1,16 @@
 # Clinic Endoscopy Operations System
 
-원내 내부망에서 사용하는 내시경 예약·검사·조직검사 Follow-up 운영
-시스템입니다. EMR 또는 PACS를 대체하지 않으며, 현재 구현 범위는
-**Phase 4 · Sprint 4C(검사 준비 완료 Gate) + Sprint 5A(D-1 수기 확인)**까지입니다. 환자 기능과
+원내 내부망에서 사용하는 내시경 예약 → 준비 → D-1 확인 → 실제 검사 시행까지를 맡는
+운영 시스템입니다. 조직검체·병리 Follow-up·Overdue와 검체 통계는 CoriOps Nexus가
+맡습니다([DEC-34](./docs/02-product-requirements-document.md#92-2026-07-30-승인된-핵심-decision)).
+EMR 또는 PACS를 대체하지 않으며, 현재 구현 범위는
+**Phase 4 · Sprint 4C(검사 준비 완료 Gate) + Sprint 5A(D-1 수기 확인) + Sprint 6A(검사 시행 결과)**까지입니다. 환자 기능과
 예약 조회·등록·변경·취소·No-show·이력, 14:00 오후 예외 확인, 날짜별 일정 예외 관리,
 예약별 인적사항 1·2차 확인·정정·자동 무효화, 대장내시경 복용약 확인과 약별 의사
 중단·지속 결정, 이중확인·약제 확인 없이는 막히는 검사 준비 완료가 Frontend까지 실제 API에
 연결되어 있습니다. D-1 연락·금식·장정결·약제·내원시간 확인도 예약 상세와 확인 업무의
 미완료 Risk Dashboard에서 실제 Backend에 기록합니다. 장정결제 Master·결제·PACS 확인·
-통계·조직검체는 이후 Sprint 범위라 아직 합성 Fixture나 저장하지 않는 Prototype으로
+통계는 이후 Sprint 범위라 아직 합성 Fixture나 저장하지 않는 Prototype으로
 동작합니다.
 
 > 실제 환자정보를 입력하지 마세요. Patient 기능은 구현했지만 개발 PC의 Disk
